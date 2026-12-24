@@ -1,7 +1,7 @@
 # Déploiement sur Fly.io :
 #   fly launch --no-deploy --copy-config      (choisis un nom d'app et la région cdg)
 #   fly volumes create cliquebet_data --size 5 --region cdg
-#   fly secrets set PUBLIC_URL=https://<ton-app>.fly.dev ADMIN_USERS=<ton pseudo> VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:...
+#   fly secrets set PUBLIC_URL=https://<ton-app>.fly.dev ADMIN_USERS=<ton pseudo>
 #   fly deploy
 app = "cliquebet"
 primary_region = "cdg"

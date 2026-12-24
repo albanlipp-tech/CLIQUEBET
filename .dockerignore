@@ -12,3 +12,5 @@ render.yaml
 fly.toml
 docker-compose.yml
 Caddyfile
+docker-compose.nas.yml
+.github

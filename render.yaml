@@ -28,11 +28,5 @@ services:
         sync: false
       - key: ADMIN_USERS         # ton pseudo, pour que personne d'autre ne devienne administrateur
         sync: false
-      - key: VAPID_PUBLIC_KEY    # npx web-push generate-vapid-keys
-        sync: false
-      - key: VAPID_PRIVATE_KEY
-        sync: false
-      - key: VAPID_SUBJECT       # mailto:ton-adresse
-        sync: false
       - key: ANTHROPIC_API_KEY   # facultatif : coach IA et Gazette
         sync: false

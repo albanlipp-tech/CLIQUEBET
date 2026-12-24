@@ -1,0 +1,31 @@
+# Cliquebet sur un NAS (UGREEN, Synology, QNAP…) avec un tunnel Cloudflare :
+# aucun port à ouvrir sur la box, HTTPS automatique. Le pas-à-pas est dans le README, section « Sur un NAS ».
+#
+# À remplir avant de lancer : les trois valeurs marquées « À REMPLIR ».
+# Ce fichier rempli contient le jeton de ton tunnel : garde-le sur le NAS, ne le publie pas.
+services:
+  app:
+    image: ghcr.io/albanlipp-tech/cliquebet:latest
+    container_name: cliquebet
+    restart: unless-stopped
+    environment:
+      PUBLIC_URL: "https://cliquebet.ton-domaine.fr"    # À REMPLIR : l'adresse choisie dans Cloudflare
+      ADMIN_USERS: "TonPseudo"                           # À REMPLIR : le pseudo que tu prendras dans l'app
+      TRUST_PROXY: "1"
+      TZ_DISPLAY: "Europe/Paris"
+      WEB_CONCURRENCY: "2"
+      # ANTHROPIC_API_KEY: ""                            # facultatif : coach IA et Gazette
+    volumes:
+      - ./data:/data                                     # la base et les photos, dans le dossier du projet sur le NAS
+    ports:
+      - "8088:8080"                                      # accès direct sur ton réseau : http://adresse-du-nas:8088 (pour tester)
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: cliquebet-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: "colle-ici-le-jeton-du-tunnel"       # À REMPLIR : donné par Cloudflare à la création du tunnel
+    depends_on:
+      - app

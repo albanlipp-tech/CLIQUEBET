@@ -53,9 +53,9 @@ DATA_DIR=./data-demo SYNC=off COACH_MOCK=1 npm start
 
 L'app a besoin d'un serveur **toujours allumé** avec un **disque persistant** (la base est un fichier SQLite). Un hébergement « serverless » ne convient pas.
 
-Trois chemins sont prêts dans le dépôt. Dans tous les cas le site doit être servi en **HTTPS** (obligatoire pour les notifications et l'installation sur l'écran d'accueil).
+Quatre chemins sont prêts dans le dépôt. Dans tous les cas le site doit être servi en **HTTPS** (obligatoire pour les notifications et l'installation sur l'écran d'accueil).
 
-**1. Render (le plus simple)** — `render.yaml` décrit tout : pousse le code sur GitHub, puis sur render.com « New » → « Blueprint » → choisis le dépôt. Render crée le service, le disque persistant et te demande les valeurs à renseigner (`PUBLIC_URL`, `ADMIN_USERS`, clés `VAPID_*`). Offre payante la moins chère requise : le disque persistant n'existe pas sur l'offre gratuite.
+**1. Render (le plus simple)** — `render.yaml` décrit tout : pousse le code sur GitHub, puis sur render.com « New » → « Blueprint » → choisis le dépôt. Render crée le service, le disque persistant et te demande les valeurs à renseigner (`PUBLIC_URL`, `ADMIN_USERS`). Offre payante la moins chère requise : le disque persistant n'existe pas sur l'offre gratuite.
 
 **2. Fly.io** — `fly.toml` est prêt (région Paris). Les quatre commandes sont en tête du fichier.
 
@@ -75,10 +75,23 @@ docker run -d -p 8080:8080 -v cliquebet-data:/data --env-file .env cliquebet
 
 L'image démarre sous un utilisateur sans droits root, prépare elle-même le dossier de données et expose `/healthz` pour la surveillance.
 
+**4. Sur un NAS (UGREEN, Synology, QNAP…)** — l'app tourne chez toi, sans abonnement. Le fichier `docker-compose.nas.yml` lance Cliquebet et un tunnel Cloudflare : aucun port à ouvrir sur la box, HTTPS automatique. Il te faut l'application Docker du NAS et un nom de domaine géré chez Cloudflare (offre gratuite).
+
+1. **Cloudflare** : dans le tableau de bord, Zero Trust → Réseaux → Tunnels → créer un tunnel de type « Cloudflared ». Copie le jeton affiché (la longue chaîne après `--token`). Dans l'onglet « Nom d'hôte public » du tunnel, ajoute par exemple `cliquebet.ton-domaine.fr`, type `HTTP`, URL `app:8080`.
+2. **NAS** : ouvre Docker → Projet → Créer. Donne un nom (`cliquebet`), choisis un dossier (par exemple `docker/cliquebet`), colle le contenu de `docker-compose.nas.yml` et remplace les trois valeurs marquées « À REMPLIR » : `PUBLIC_URL`, `ADMIN_USERS`, `TUNNEL_TOKEN`.
+3. **Lance le projet.** Le NAS télécharge l'image `ghcr.io/albanlipp-tech/cliquebet` et démarre les deux conteneurs. L'app répond sur `http://adresse-du-nas:8088` (réseau local) et sur ton adresse publique en HTTPS.
+4. **Crée ton compte en premier**, avec le pseudo indiqué dans `ADMIN_USERS`, puis invite ta clique.
+
+Les données (base, photos de profil, écussons) sont dans le sous-dossier `data` du projet : inclus-le dans les sauvegardes du NAS. Pour mettre à jour l'app, retélécharge l'image `latest` et redéploie le projet. Le NAS doit rester allumé les soirs de match : s'il dort, il n'y a ni scores ni notifications.
+
+Sans nom de domaine, deux autres voies : rediriger les ports 80 et 443 de la box vers le NAS et utiliser `docker-compose.yml` (Caddy), ou Tailscale Funnel.
+
+L'image est construite et publiée par GitHub à chaque mise à jour de la branche `main` (`.github/workflows/image.yml`).
+
 ### Avant d'ouvrir aux joueurs
 
 1. Renseigne `ADMIN_USERS` avec ton pseudo **avant** la première visite, puis crée ce compte en premier. Sans ce réglage, le premier inscrit devient administrateur.
-2. Génère les clés de notifications une fois pour toutes : `npx web-push generate-vapid-keys`, et garde-les (les changer désabonne tout le monde).
+2. Les clés de notifications sont créées au premier démarrage et gardées dans la base : rien à faire. Tu peux aussi imposer les tiennes (`VAPID_*`, générées avec `npx web-push generate-vapid-keys`) ; les changer désabonne tout le monde.
 3. Renseigne `PUBLIC_URL` avec l'adresse finale : elle sert aux liens d'invitation et aux aperçus de partage.
 4. Planifie une sauvegarde du disque (voir plus bas).
 5. Ouvre l'app sur ton téléphone, ajoute-la à l'écran d'accueil, active les notifications et fais un prono de test.
@@ -89,7 +102,7 @@ L'image démarre sous un utilisateur sans droits root, prépare elle-même le do
 | `DATA_DIR` | Dossier de la base (disque persistant) |
 | `ADMIN_USERS` | Pseudos administrateurs, séparés par des virgules |
 | `WEB_CONCURRENCY` | Nombre de processus web |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Clés des notifications push (`npx web-push generate-vapid-keys`) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Facultatif : tes propres clés de notifications push (`npx web-push generate-vapid-keys`). À défaut, l'app crée les siennes au premier démarrage et les garde dans la base |
 | `ANTHROPIC_API_KEY` | Active le coach IA et la Gazette. À saisir dans les secrets de l'hébergeur, jamais dans le code |
 | `COACH_MODEL` | Modèle du coach (par défaut `claude-opus-5-6`) |
 | `COACH_DAILY_MAX`, `GAZETTE_PER_USER`, `GAZETTE_DAILY_MAX` | Plafonds d'usage de l'IA |
