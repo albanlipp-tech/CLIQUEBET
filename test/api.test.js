@@ -559,6 +559,23 @@ test('aperçu de lien : un lien d\'invitation porte le nom de la clique, sans fa
   assert.match(plain, /<title>Cliquebet — les pronos Ligue 1 de ta clique<\/title>/);
 });
 
+test('page de présentation : autonome, invitation transmise, code douteux ignoré', async () => {
+  const root = base.replace('/api', '');
+  const res = await fetch(`${root}/bienvenue?invite=ABC123&by=4`);
+  const html = await res.text();
+  assert.equal(res.status, 200);
+  assert.ok(!res.headers.get('set-cookie'));
+  assert.equal(html.match(/href="\/\?invite=ABC123&amp;by=4"/g).length, 2);
+  // Seul /bienvenue est ouvert au public : chaque fichier chargé doit s'y trouver et répondre
+  const files = [...new Set([...html.matchAll(/(?:src="|url\('|<link[^>]*href=")(\/[^"']+)/g)].map((m) => m[1]))];
+  assert.ok(files.length >= 6);
+  for (const f of files) { assert.match(f, /^\/bienvenue\//); assert.equal((await fetch(root + f)).status, 200, f); }
+  assert.match(html, /og:image" content="http[^"]+\/bienvenue\/apercu\.jpg"/);
+  const bad = await (await fetch(`${root}/bienvenue?invite=${encodeURIComponent('"><script>')}`)).text();
+  assert.ok(!bad.includes('"><script>') && bad.includes('href="/"'));
+  assert.equal((await fetch(`${root}/bienvenue/autre`)).status, 404);
+});
+
 test('fil de la clique : qui a posé ses pronos (sans rien dévoiler), arrivées, paris ; réservé aux membres', async () => {
   const st = (await A('GET', '/state')).body;
   const lg = st.leagues[0];

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cliquebet : assume ton prono</title>
+<meta name="description" content="Les pronos de Ligue 1 entre potes : scores secrets, duels, classement de ta clique. Gratuit, sans argent, sur invitation.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0B0C0E">
+<!--OG-->
+<link rel="icon" href="/bienvenue/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/bienvenue/icone.png">
+<link rel="preload" href="/bienvenue/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: 'Archivo'; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url('/bienvenue/archivo.woff2') format('woff2'); }
+:root { --bg: #0B0C0E; --s1: #15171A; --line: #30343A; --tx: #F1F0EC; --mu: #A0A3A9; --or: #FF4A12; }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html { background: var(--bg); color-scheme: dark; }
+body { font: 17px/1.5 'Archivo', system-ui, sans-serif; color: var(--tx); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+h1, h2 { font-weight: 900; font-stretch: 62%; text-transform: uppercase; letter-spacing: -.01em; word-spacing: .09em; text-wrap: balance; }
+h1 { font-size: clamp(50px, 20vw, 208px); line-height: .84; }
+h1 b { display: block; color: var(--or); font-weight: 900; }
+h2 { font-size: clamp(46px, 12.5vw, 84px); line-height: .9; }
+p { max-width: 34em; text-wrap: pretty; }
+img, svg { display: block; }
+.w { width: min(1120px, 100% - 40px); margin-inline: auto; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 58px; padding: 0 30px; border-radius: 6px; background: var(--or); color: var(--bg); font-weight: 900; font-stretch: 62%; font-size: 23px; text-transform: uppercase; text-decoration: none; }
+.btn:active { transform: scale(.98); }
+.btn:focus-visible { outline: 3px solid var(--tx); outline-offset: 3px; }
+.hero { position: relative; min-height: min(100svh, 940px); display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top, 0px) + 24px) 0 40px; }
+.hero::before { content: ''; position: absolute; inset: 0 0 auto; height: 118vw; max-height: 100%; background: url('/bienvenue/ballon.webp') 50% 45% / cover; -webkit-mask: linear-gradient(#000 58%, transparent); mask: linear-gradient(#000 58%, transparent); }
+.hero .w { position: relative; }
+.hero .logo { width: 176px; }
+.hero .bas { margin-top: auto; padding-top: 84vw; }
+.hero p { margin: 18px 0 24px; font-size: 19px; line-height: 1.42; }
+.bloc { padding: 64px 0; display: grid; gap: 30px; }
+.bloc p { margin-top: 16px; color: #C9CACC; }
+.ecran { width: 100%; max-width: 420px; height: auto; border: 1px solid var(--line); border-radius: 14px; margin-inline: auto; }
+.entrer { background: var(--s1); padding: 64px 0; }
+ol { list-style: none; padding: 0; margin: 34px 0 34px; display: grid; gap: 26px; counter-reset: n; }
+li { counter-increment: n; display: grid; grid-template-columns: 46px 1fr; }
+li::before { content: counter(n); font-weight: 900; font-stretch: 62%; font-size: 50px; line-height: .86; color: var(--or); }
+li b { display: block; font-weight: 700; } li span { color: #C9CACC; }
+footer { padding: 30px 0 calc(env(safe-area-inset-bottom, 0px) + 34px); color: var(--mu); font-size: 14px; }
+@media (max-width: 799px) { .btn { width: 100%; } }
+@media (min-width: 800px) {
+  .hero::before { left: 45%; height: 100%; background-position: 50% 40%; -webkit-mask: linear-gradient(90deg, transparent, #000 34%), linear-gradient(#000 72%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+  .hero .logo { width: 230px; } .hero .bas { padding-top: 60px; } .hero p { max-width: 25em; }
+  .bloc { grid-template-columns: 1fr 420px; align-items: center; gap: 80px; padding: 90px 0; }
+  .bloc.inv { grid-template-columns: 420px 1fr; } .bloc.inv .ecran { order: -1; }
+  .entrer { padding: 90px 0; } ol { grid-template-columns: repeat(3, 1fr); gap: 34px; margin: 44px 0; }
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="w"><!--LOGO--></div>
+  <div class="w bas">
+    <h1>Assume <b>ton prono</b></h1>
+    <p>Les pronos de Ligue 1 entre potes. Gratuit, sans argent, avec beaucoup de mauvaise foi.</p>
+    <a class="btn" href="<!--ENTRER-->">Entrer dans l'app</a>
+  </div>
+</header>
+<main>
+  <section class="w bloc">
+    <div>
+      <h2>Tes scores, avant le coup d'envoi</h2>
+      <p>Tu pronostiques chaque match de la journée. Personne ne voit tes scores avant le coup d'envoi, ensuite toute la clique voit tout. Un pote trop sûr de lui ? Défie-le en duel ou parie une bière sur le match.</p>
+    </div>
+    <img class="ecran" src="/bienvenue/pronos.webp" width="585" height="1000" loading="lazy" alt="Écran des pronos : un duel contre Tom, une bière en jeu et le match Brest - Marseille à pronostiquer">
+  </section>
+  <section class="w bloc inv">
+    <div>
+      <h2>Pas de match nul entre nous</h2>
+      <p>Chaque prono rapporte des points et fait bouger le classement de ta clique. Tu peux doubler un match, poser un malus sur un rival ou espionner ses pronos.</p>
+    </div>
+    <img class="ecran" src="/bienvenue/classement.webp" width="585" height="1016" loading="lazy" alt="Écran du classement d'une clique de six joueurs, Inès en tête avec 171 points">
+  </section>
+  <section class="w bloc">
+    <div>
+      <h2>Le lendemain, ça chambre</h2>
+      <p>Le bilan de la journée part en story et la Gazette raconte qui a brillé et qui a coulé. Avant la suivante, le Coach te donne son avis, stats et cotes à l'appui.</p>
+    </div>
+    <img class="ecran" src="/bienvenue/bilan.webp" width="720" height="1060" loading="lazy" alt="Bilan de la journée 14 : Max premier avec 15 points, devant Karim et Tom">
+  </section>
+  <section class="entrer">
+    <div class="w">
+      <h2>Trois étapes pour entrer</h2>
+      <ol>
+        <li><div><b>Ton e-mail</b><span>Saisis l'adresse que tu as donnée à celui qui t'invite, puis touche « Send login code ».</span></div></li>
+        <li><div><b>Ton code</b><span>Il arrive par e-mail. Regarde aussi dans les spams.</span></div></li>
+        <li><div><b>Ton pseudo</b><span>Crée ton compte, rejoins ta clique et pose tes premiers scores.</span></div></li>
+      </ol>
+      <a class="btn" href="<!--ENTRER-->">Entrer dans l'app</a>
+    </div>
+  </section>
+</main>
+<footer><div class="w">Jeu privé entre amis, sur invitation, sans mise d'argent. Les joueurs montrés sur cette page sont fictifs.</div></footer>
+</body>
+</html>

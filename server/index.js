@@ -36,6 +36,21 @@ const VERSION = (() => {
 })();
 for (const dir of ['css', 'js']) app.use(`/v/${VERSION}/${dir}`, express.static(path.join(PUBLIC, dir), { index: false, maxAge: '365d', immutable: true }));
 app.use('/v', (req, res) => res.set('Cache-Control', 'no-store').status(404).end());
+// Page de présentation, ouverte à tous même quand un contrôle d'accès (Cloudflare Access) protège le reste.
+// Elle est autonome : tout ce qu'elle charge vit sous /bienvenue, et elle ne lit ni la session ni la base.
+const LOGO = require('fs').readFileSync(path.join(__dirname, 'bienvenue-logo.svg'), 'utf8').replace('<svg', '<svg class="logo"');
+const WELCOME = require('fs').readFileSync(path.join(__dirname, 'bienvenue.html'), 'utf8').replace('<!--LOGO-->', LOGO);
+app.get('/bienvenue', (req, res) => {
+  const origin = (process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+  // Le code d'invitation suit jusqu'à l'app, sans être vérifié ni affiché ici
+  const { invite, by } = req.query;
+  const ok = typeof invite === 'string' && /^[\w-]{1,16}$/.test(invite);
+  const enter = ok ? `/?invite=${invite}${typeof by === 'string' && /^\d{1,12}$/.test(by) ? `&amp;by=${by}` : ''}` : '/';
+  const og = [['og:type', 'website'], ['og:site_name', 'Cliquebet'], ['og:locale', 'fr_FR'], ['og:title', 'Cliquebet : assume ton prono'], ['og:description', 'Les pronos de Ligue 1 entre potes. Gratuit, sans argent, sur invitation.'], ['og:image', `${origin}/bienvenue/apercu.jpg`], ['og:image:width', '1200'], ['og:image:height', '630']]
+    .map(([k, v]) => `<meta property="${k}" content="${esc(v)}">`).join('\n') + '\n<meta name="twitter:card" content="summary_large_image">';
+  res.set('Cache-Control', 'no-cache').type('html').send(WELCOME.replace('<!--OG-->', () => og).replaceAll('<!--ENTRER-->', () => enter));
+});
+app.use('/bienvenue', express.static(path.join(PUBLIC, 'bienvenue'), { index: false, redirect: false, maxAge: '1d' }), (req, res) => res.status(404).end());
 app.use(express.static(PUBLIC, {
   index: false,
   setHeaders(res, file) {
