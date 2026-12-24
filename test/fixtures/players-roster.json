@@ -1,0 +1,344 @@
+{
+"team": {
+"id": "176",
+"displayName": "Marseille"
+},
+"athletes": [
+{
+"id": "228707",
+"displayName": "Jeffrey de Lange",
+"fullName": "Jeffrey de Lange",
+"shortName": "J. de Lange",
+"jersey": "1",
+"age": 28,
+"dateOfBirth": "1998-04-01T08:00Z",
+"height": 75.0,
+"weight": 174.0,
+"citizenship": "Netherlands",
+"position": {
+"name": "Goalkeeper",
+"displayName": "Goalkeeper",
+"abbreviation": "G"
+},
+"status": {
+"id": "1",
+"name": "Active",
+"type": "active",
+"abbreviation": "Active"
+},
+"injuries": []
+},
+{
+"id": "280650",
+"displayName": "Théo Vermot",
+"fullName": "Théo Vermot",
+"shortName": "T. Vermot",
+"jersey": "92",
+"age": 29,
+"dateOfBirth": "1997-01-27T08:00Z",
+"height": 75.0,
+"weight": 163.0,
+"citizenship": "France",
+"position": {
+"name": "Goalkeeper",
+"displayName": "Goalkeeper",
+"abbreviation": "G"
+},
+"status": {
+"id": "1",
+"name": "Active",
+"type": "active",
+"abbreviation": "Active"
+},
+"injuries": []
+},
+{
+"id": "330271",
+"displayName": "Jelle Van Neck",
+"fullName": "Jelle Van Neck",
+"shortName": "J. Van Neck",
+"jersey": "40",
+"age": 22,
+"dateOfBirth": "2004-03-07T08:00Z",
+"height": 74.0,
+"weight": 152.0,
+"citizenship": "Belgium",
+"position": {
+"name": "Goalkeeper",
+"displayName": "Goalkeeper",
+"abbreviation": "G"
+},
+"status": {
+"id": "1",
+"name": "Active",
+"type": "active",
+"abbreviation": "Active"
+},
+"injuries": []
+},
+{
+"id": "159051",
+"displayName": "Emerson",
+"fullName": "Emerson",
+"shortName": "Emerson",
+"jersey": "33",
+"age": 32,
+"dateOfBirth": "1994-08-03T07:00Z",
+"height": 69.0,
+"weight": 139.0,
+"citizenship": "Italy",
+"position": {
+"name": "Defender",
+"displayName": "Defender",
+"abbreviation": "D"
+},
+"status": {
+"id": "1",
+"name": "Active",
+"type": "active",
+"abbreviation": "Active"
+},
+"injuries": []
+},
+{
+"id": "220718",
+"displayName": "Ulisses Garcia",
+"fullName": "Ulisses Garcia",
+"shortName": "U. Garcia",
+"jersey": "25",
+"age": 30,
+"dateOfBirth": "1996-01-11T08:00Z",
+"height": 72.0,
+"weight": 161.0,
+"citizenship": "Switzerland",
+"position": {
+"name": "Defender",
+"displayName": "Defender",
+"abbreviation": "D"
+},
+"status": {
+"id": "1",
+"name": "Active",
+"type": "active",
+"abbreviation": "Active"
+},
+"injuries": []
+},
+{
+"id": "238712",
+"displayName": "Derek Cornelius",
+"fullName": "Derek Cornelius",
+"shortName": "D. Cornelius",
+"jersey": "13",
+"age": 29,
+"dateOfBirth": "1997-11-25T08:00Z",
+"height": 74.0,
+"weight": 190.0,
+"citizenship": "Canada",
+"position": {
+"name": "Defender",
+"displayName": "Defender",
+"abbreviation": "D"
+},
+"status": {
+"id": "1",
+"name": "Active",
+"type": "active",
+"abbreviation": "Active"
+},
+"injuries": []
+},
+{
+"id": "245243",
+"displayName": "Nayef Aguerd",
+"fullName": "Nayef Aguerd",
+"shortName": "N. Aguerd",
+"jersey": "21",
+"age": 30,
+"dateOfBirth": "1996-03-30T08:00Z",
+"height": 75.0,
+"weight": 174.0,
+"citizenship": "Morocco",
+"position": {
+"name": "Defender",
+"displayName": "Defender",
+"abbreviation": "D"
+},
+"status": {
+"id": "1",
+"name": "Active",
+"type": "active",
+"abbreviation": "Active"
+},
+"injuries": []
+},
+{
+"id": "307115",
+"displayName": "CJ Egan-Riley",
+"fullName": "CJ Egan-Riley",
+"shortName": "C. Egan-Riley",
+"jersey": "4",
+"age": 23,
+"dateOfBirth": "2003-01-02T08:00Z",
+"height": 72.0,
+"weight": 152.0,
+"citizenship": "England",
+"position": {
+"name": "Defender",
+"displayName": "Defender",
+"abbreviation": "D"
+},
+"status": {
+"id": "1",
+"name": "Active",
+"type": "active",
+"abbreviation": "Active"
+},
+"injuries": []
+},
+{
+"id": "159543",
+"displayName": "Pierre-Emile Højbjerg",
+"fullName": "Pierre-Emile Højbjerg",
+"shortName": "P. Højbjerg",
+"jersey": "23",
+"age": 31,
+"dateOfBirth": "1995-08-05T07:00Z",
+"height": 73.0,
+"weight": 183.0,
+"citizenship": "Denmark",
+"position": {
+"name": "Midfielder",
+"displayName": "Midfielder",
+"abbreviation": "M"
+},
+"status": {
+"id": "1",
+"name": "Active",
+"type": "active",
+"abbreviation": "Active"
+},
+"injuries": []
+},
+{
+"id": "238917",
+"displayName": "Amine Harit",
+"fullName": "Amine Harit",
+"shortName": "A. Harit",
+"jersey": "77",
+"age": 29,
+"dateOfBirth": "1997-06-18T07:00Z",
+"height": 71.0,
+"weight": 148.0,
+"citizenship": "Morocco",
+"position": {
+"name": "Midfielder",
+"displayName": "Midfielder",
+"abbreviation": "M"
+},
+"status": {
+"id": "1",
+"name": "Active",
+"type": "active",
+"abbreviation": "Active"
+},
+"injuries": []
+},
+{
+"id": "343114",
+"displayName": "Tochukwu Nnadi",
+"fullName": "Tochukwu Nnadi",
+"shortName": "T. Nnadi",
+"jersey": "6",
+"age": 23,
+"dateOfBirth": "2003-06-30T07:00Z",
+"height": 69.0,
+"weight": null,
+"citizenship": "Nigeria",
+"position": {
+"name": "Midfielder",
+"displayName": "Midfielder",
+"abbreviation": "M"
+},
+"status": {
+"id": "1",
+"name": "Active",
+"type": "active",
+"abbreviation": "Active"
+},
+"injuries": []
+},
+{
+"id": "259743",
+"displayName": "Amine Gouiri",
+"fullName": "Amine Gouiri",
+"shortName": "A. Gouiri",
+"jersey": "9",
+"age": 26,
+"dateOfBirth": "2000-02-16T08:00Z",
+"height": 71.0,
+"weight": 174.0,
+"citizenship": "Algeria",
+"position": {
+"name": "Forward",
+"displayName": "Forward",
+"abbreviation": "F"
+},
+"status": {
+"id": "1",
+"name": "Active",
+"type": "active",
+"abbreviation": "Active"
+},
+"injuries": []
+},
+{
+"id": "266027",
+"displayName": "Timothy Weah",
+"fullName": "Timothy Weah",
+"shortName": "T. Weah",
+"jersey": "22",
+"age": 26,
+"dateOfBirth": "2000-02-22T08:00Z",
+"height": 72.0,
+"weight": 146.0,
+"citizenship": "USA",
+"position": {
+"name": "Forward",
+"displayName": "Forward",
+"abbreviation": "F"
+},
+"status": {
+"id": "1",
+"name": "Active",
+"type": "active",
+"abbreviation": "Active"
+},
+"injuries": []
+},
+{
+"id": "289114",
+"displayName": "Igor Paixão",
+"fullName": "Igor Paixão",
+"shortName": "Igor Paixão",
+"jersey": "14",
+"age": 26,
+"dateOfBirth": "2000-06-28T07:00Z",
+"height": 66.0,
+"weight": 141.0,
+"citizenship": "Brazil",
+"position": {
+"name": "Forward",
+"displayName": "Forward",
+"abbreviation": "F"
+},
+"status": {
+"id": "1",
+"name": "Active",
+"type": "active",
+"abbreviation": "Active"
+},
+"injuries": []
+}
+]
+}

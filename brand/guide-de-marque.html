@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cliquebet · Guide de marque</title>
+<style>
+@font-face { font-family: 'Bricolage Grotesque'; font-weight: 200 800; font-stretch: 75% 100%; src: url('../public/fonts/bricolage-grotesque-latin-standard-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Geist'; font-weight: 100 900; src: url('../public/fonts/geist-latin-wght-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Geist Mono'; font-weight: 100 900; src: url('../public/fonts/geist-mono-latin-wght-normal.woff2') format('woff2'); }
+:root { --night: #0B0F14; --s1: #131A22; --s2: #1B2430; --s3: #263241; --line: #2A3644; --tx: #F3F6F8; --mu: #93A1B0; --volt: #D7FF3E; --ink: #131A05; --coral: #FF5C4D; --cyan: #4DD8FF; --gold: #FFC53D; --green: #3DDC84;
+  --disp: 'Bricolage Grotesque', system-ui, sans-serif; --body: 'Geist', system-ui, sans-serif; --mono: 'Geist Mono', ui-monospace, monospace; }
+* { box-sizing: border-box; margin: 0; }
+@page { size: 1280px 720px; margin: 0; }
+html { background: #05070a; }
+body { font: 400 17px/1.5 var(--body); color: var(--tx); -webkit-font-smoothing: antialiased; }
+.p { width: 1280px; height: 720px; margin: 0 auto 24px; padding: 64px 72px; background: var(--night); position: relative; overflow: hidden; page-break-after: always; break-after: page; display: flex; flex-direction: column; }
+@media print { .p { margin: 0; } html { background: var(--night); } }
+.p.volt { background: var(--volt); color: var(--ink); }
+.p.light { background: #F3F6F8; color: var(--night); }
+.eyebrow { font: 500 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--mu); margin-bottom: 20px; display: flex; justify-content: space-between; }
+.volt .eyebrow { color: rgba(19, 26, 5, .7); }
+h1 { font: 800 92px/.95 var(--disp); letter-spacing: -.045em; }
+h2 { font: 800 52px/1 var(--disp); letter-spacing: -.04em; margin-bottom: 28px; }
+h3 { font: 700 21px/1.2 var(--disp); letter-spacing: -.02em; margin-bottom: 8px; }
+em { font-style: normal; color: var(--volt); }
+p.lead { font-size: 22px; line-height: 1.45; color: var(--mu); max-width: 820px; }
+.volt p.lead { color: rgba(19, 26, 5, .8); }
+.grid { display: grid; gap: 20px; }
+.g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
+.card { background: var(--s1); border: 1px solid var(--line); border-radius: 20px; padding: 24px; }
+.card p, .card li { color: var(--mu); font-size: 15.5px; line-height: 1.5; }
+.card b { color: var(--tx); }
+ul { padding-left: 18px; } li { margin: 4px 0; }
+.foot { position: absolute; left: 72px; right: 72px; bottom: 28px; display: flex; justify-content: space-between; font: 500 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mu); opacity: .7; }
+.volt .foot { color: var(--ink); }
+.sw { border-radius: 18px; padding: 18px; height: 150px; display: flex; flex-direction: column; justify-content: flex-end; font: 500 12px/1.5 var(--mono); }
+.sw b { font: 700 18px/1.2 var(--disp); letter-spacing: -.02em; }
+.logo-box { border-radius: 20px; display: flex; align-items: center; justify-content: center; height: 190px; border: 1px solid var(--line); }
+.logo-box img { height: 44px; }
+.no { position: relative; } .no::after { content: '✕'; position: absolute; top: 10px; right: 14px; color: var(--coral); font-weight: 700; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 99px; background: var(--s2); font-weight: 600; font-size: 14px; }
+.chip.v { background: rgba(215, 255, 62, .14); color: var(--volt); } .chip.c { background: rgba(255, 92, 77, .14); color: var(--coral); } .chip.g { background: rgba(255, 197, 61, .14); color: var(--gold); }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 22px; border-radius: 14px; background: var(--volt); color: var(--ink); font-weight: 700; }
+.btn.ghost { background: var(--s2); color: var(--tx); }
+.notif { background: var(--s2); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; } .notif b { display: block; font-size: 15px; } .notif span { color: var(--mu); font-size: 14px; }
+.mono { font-family: var(--mono); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; } td, th { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; } th { font: 500 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mu); }
+td.bad { color: var(--coral); } td.ok { color: var(--volt); }
+.phones { display: flex; gap: 22px; align-items: flex-start; } .phones img { width: 248px; border-radius: 28px; border: 1px solid var(--line); box-shadow: 0 30px 60px rgba(0, 0, 0, .5); }
+.big-c { position: absolute; right: -120px; bottom: -160px; width: 640px; opacity: .9; }
+</style>
+</head>
+<body>
+
+<section class="p">
+  <div class="eyebrow"><span>Guide de marque · v1</span><span>Décembre 2026</span></div>
+  <div style="margin-top:auto">
+    <img src="logo/cliquebet-logo-sur-fond-sombre.svg" alt="Cliquebet" style="height:74px;margin-bottom:44px">
+    <h1>Le foot se joue<br>aussi <em>entre potes.</em></h1>
+    <p class="lead" style="margin-top:28px">Identité, voix et règles d'usage de Cliquebet, l'app de pronos Ligue 1 pensée pour ta clique.</p>
+  </div>
+  <img class="big-c" src="logo/cliquebet-symbole-volt.svg" alt="" style="opacity:.08">
+</section>
+
+<section class="p">
+  <div class="eyebrow"><span>01 · Plateforme de marque</span><span>Cliquebet</span></div>
+  <h2>Le média de <em>ta clique.</em></h2>
+  <div class="grid g3" style="flex:1">
+    <div class="card"><h3>Le nom</h3><p><b>Clique</b> : ta bande, ton cercle fermé. <b>Bet</b> : le pari qu'on se lance entre potes. Un seul mot, en minuscules dans le logo : <span class="mono">cliquebet</span>. À l'écrit dans une phrase : Cliquebet.</p></div>
+    <div class="card"><h3>La promesse</h3><p>Chaque journée de Ligue 1 devient un rendez-vous de ta bande : on pronostique <b>avant</b>, on se chambre <b>pendant</b>, on règle les comptes <b>après</b>.</p></div>
+    <div class="card"><h3>Ce qui nous distingue</h3><p>Pas une feature isolée, une <b>combinaison</b> : duel chaque journée, paris de potes et ardoise, malus, derby des clubs de cœur, Coach à battre, Gazette de la clique. Le tout sans un euro en jeu.</p></div>
+    <div class="card"><h3>Pour qui</h3><p>Des groupes de 4 à 20 potes, 18-40 ans, qui regardent la Ligue 1 et ont déjà un groupe WhatsApp où ça chambre. Le groupe existe : Cliquebet lui donne un terrain de jeu.</p></div>
+    <div class="card"><h3>Personnalité</h3><p><b>Le pote malin de la bande.</b> Chambreur mais jamais méchant, calé sans faire le prof, direct, drôle à froid. Il tutoie tout le monde.</p></div>
+    <div class="card"><h3>Ce qu'on n'est pas</h3><p>Ni un bookmaker, ni une app de paris d'argent, ni un tableur de stats. On parle de <b>pronos</b>, d'<b>honneur</b> et de <b>bières</b>, jamais de gains financiers.</p></div>
+  </div>
+  <div class="foot"><span>cliquebet</span><span>02</span></div>
+</section>
+
+<section class="p">
+  <div class="eyebrow"><span>02 · Logo</span><span>Symbole et mot</span></div>
+  <h2>Un cercle <em>ouvert.</em></h2>
+  <div class="grid g2" style="flex:1">
+    <div>
+      <p class="lead" style="font-size:19px;margin-bottom:22px">Le symbole est un « c » fait d'un anneau ouvert et d'un point. L'anneau, c'est la clique : un cercle fermé qui laisse quand même entrer un pote. Le point, c'est le ballon au centre, ou celui qui vient de marquer.</p>
+      <div class="grid g2">
+        <div class="card"><h3>Zone de protection</h3><p>Autour du logo, garde un vide égal au diamètre du point central ×2.</p></div>
+        <div class="card"><h3>Tailles minimales</h3><p>Symbole seul : 16 px. Logo complet : 96 px de large. En dessous, utilise le symbole.</p></div>
+      </div>
+    </div>
+    <div class="grid g2" style="align-content:start">
+      <div class="logo-box" style="background:var(--night)"><img src="logo/cliquebet-logo-sur-fond-sombre.svg" alt=""></div>
+      <div class="logo-box" style="background:#F3F6F8;border:0"><img src="logo/cliquebet-logo-sur-fond-clair.svg" alt=""></div>
+      <div class="logo-box" style="background:var(--volt);border:0"><img src="logo/cliquebet-logo-sur-fond-clair.svg" alt=""></div>
+      <div class="logo-box" style="background:var(--s1)"><img src="logo/cliquebet-icone-app.svg" alt="" style="height:110px"></div>
+    </div>
+  </div>
+  <div class="foot"><span>Fichiers : brand/logo/*.svg (tracés vectoriels, aucune police requise)</span><span>03</span></div>
+</section>
+
+<section class="p">
+  <div class="eyebrow"><span>03 · Logo</span><span>Les interdits</span></div>
+  <h2>On ne le <em>tord pas.</em></h2>
+  <div class="grid g4">
+    <div class="logo-box no" style="background:var(--night)"><img src="logo/cliquebet-logo-sur-fond-sombre.svg" alt="" style="transform:scaleX(1.35)"></div>
+    <div class="logo-box no" style="background:var(--night)"><img src="logo/cliquebet-logo-sur-fond-sombre.svg" alt="" style="transform:rotate(-12deg)"></div>
+    <div class="logo-box no" style="background:#8aa0b8"><img src="logo/cliquebet-logo-sur-fond-sombre.svg" alt=""></div>
+    <div class="logo-box no" style="background:var(--night)"><img src="logo/cliquebet-logo-sur-fond-sombre.svg" alt="" style="filter:hue-rotate(160deg) saturate(1.5)"></div>
+  </div>
+  <div class="grid g4" style="margin-top:12px">
+    <p class="mono" style="font-size:12px;color:var(--mu)">Ne pas étirer</p><p class="mono" style="font-size:12px;color:var(--mu)">Ne pas incliner</p><p class="mono" style="font-size:12px;color:var(--mu)">Pas de fond de ton moyen : nuit, clair ou volt uniquement</p><p class="mono" style="font-size:12px;color:var(--mu)">Ne pas changer les couleurs</p>
+  </div>
+  <div class="card" style="margin-top:auto"><p><b>Sur photo ou vidéo</b> : pose le logo sur un aplat nuit ou volt, ou assombris l'image à 60 % minimum. <b>Sur les réseaux</b> : photo de profil = icône d'app (symbole volt sur fond nuit), jamais le logo complet, illisible en petit.</p></div>
+  <div class="foot"><span>cliquebet</span><span>04</span></div>
+</section>
+
+<section class="p">
+  <div class="eyebrow"><span>04 · Couleurs</span><span>Nuit et volt</span></div>
+  <h2>La nuit du match, <em>le volt du but.</em></h2>
+  <div class="grid g4">
+    <div class="sw" style="background:var(--night);border:1px solid var(--line)"><b>Nuit</b>#0B0F14 · fond</div>
+    <div class="sw" style="background:var(--s1);border:1px solid var(--line)"><b>Surface</b>#131A22 · cartes</div>
+    <div class="sw" style="background:var(--s2)"><b>Surface haute</b>#1B2430 · boutons, puces</div>
+    <div class="sw" style="background:#F3F6F8;color:var(--night)"><b>Texte</b>#F3F6F8 · contraste 17,7:1</div>
+  </div>
+  <div class="grid g4" style="margin-top:20px">
+    <div class="sw" style="background:var(--volt);color:var(--ink);grid-column:span 2"><b>Volt</b>#D7FF3E · l'action, toi, la réussite · 16,7:1 sur nuit · encre #131A05</div>
+    <div class="sw" style="background:var(--coral);color:var(--night)"><b>Corail</b>#FF5C4D · malus, urgence, défaite</div>
+    <div class="sw" style="background:var(--gold);color:var(--night)"><b>Or</b>#FFC53D · enjeux, paris de potes, n° 1</div>
+  </div>
+  <div class="grid g4" style="margin-top:20px">
+    <div class="sw" style="background:var(--cyan);color:var(--night);height:92px"><b>Cyan</b>#4DD8FF · équipe extérieure</div>
+    <div class="sw" style="background:var(--green);color:var(--night);height:92px"><b>Vert</b>#3DDC84 · victoire, validé</div>
+    <div class="sw" style="background:var(--s3);height:92px"><b>Gris</b>#93A1B0 · texte secondaire 7,3:1</div>
+    <div class="card" style="height:92px;padding:14px 18px"><p style="font-size:13.5px"><b>Règle 80 / 15 / 5</b> : 80 % nuit, 15 % blanc cassé, 5 % volt. Le volt se mérite.</p></div>
+  </div>
+  <div class="foot"><span>Tous les textes dépassent 4,5:1 sur fond nuit</span><span>05</span></div>
+</section>
+
+<section class="p">
+  <div class="eyebrow"><span>05 · Typographie</span><span>Trois voix</span></div>
+  <div class="grid g3" style="flex:1;align-items:stretch">
+    <div class="card" style="display:flex;flex-direction:column">
+      <div class="mono" style="font-size:11px;color:var(--mu);letter-spacing:.08em">TITRES ET SCORES</div>
+      <div style="font:800 62px/.95 var(--disp);letter-spacing:-.045em;margin:18px 0">Bricolage Grotesque</div>
+      <div style="font:800 condensed 96px/1 var(--disp);font-stretch:75%;color:var(--volt)">2-1 <span style="color:var(--tx);font-size:56px">+15 pts</span></div>
+      <div style="font:700 26px/1.1 var(--disp);letter-spacing:-.03em;margin-top:22px">Qui régale dimanche ?</div>
+      <div style="font:500 15px/1.5 var(--disp);color:var(--mu);margin-top:10px">Aa Bb Cc Éé Çç 0123456789 · 200 à 800</div>
+      <p style="margin-top:auto">Graisse 800, approche serrée (−0,04 em), bas de casse. Les scores et les gros chiffres passent en largeur condensée. Jamais en capitales sur plus de trois mots.</p>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column">
+      <div class="mono" style="font-size:11px;color:var(--mu);letter-spacing:.08em">TEXTE ET INTERFACE</div>
+      <div style="font:600 62px/.95 var(--body);letter-spacing:-.03em;margin:18px 0">Geist</div>
+      <div style="font:400 20px/1.45 var(--body)">Tom te parie une bière sur Brest – Marseille. Tu relèves ?</div>
+      <div style="display:flex;gap:8px;margin-top:22px"><span class="btn" style="height:42px">Je relève</span><span class="btn ghost" style="height:42px">Pas cette fois</span></div>
+      <div style="font:400 15px/1.5 var(--body);color:var(--mu);margin-top:22px">Aa Bb Cc Éé Çç 0123456789<br><span style="font-weight:600;color:var(--tx)">Semi-gras 600</span> · Normal 400</div>
+      <p style="margin-top:auto">400 pour lire, 600 pour les libellés et boutons. 15 à 17 px dans l'app. Net, neutre, il laisse la parole aux titres.</p>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column">
+      <div class="mono" style="font-size:11px;color:var(--mu);letter-spacing:.08em">DONNÉES</div>
+      <div style="font:500 54px/.95 var(--mono);letter-spacing:-.04em;margin:18px 0">Geist Mono</div>
+      <div class="mono" style="font-size:20px;line-height:1.6">1 2,60 · N 3,60 · 2 2,50<br><span style="color:var(--mu);font-size:12px;letter-spacing:.1em">SAMEDI 2 JANVIER</span></div>
+      <div class="mono" style="font-size:34px;letter-spacing:.2em;color:var(--volt);margin-top:22px">POTES7</div>
+      <div class="mono" style="font-size:14px;line-height:1.7;color:var(--mu);margin-top:16px">J&nbsp;&nbsp;V&nbsp;&nbsp;N&nbsp;&nbsp;D&nbsp;&nbsp;+/-&nbsp;&nbsp;PTS<br><span style="color:var(--tx)">14 10 2&nbsp;&nbsp;2&nbsp;&nbsp;+56&nbsp;&nbsp;32</span></div>
+      <p style="margin-top:auto">Cotes, colonnes de classement, codes d'invitation et petites étiquettes en capitales espacées. Jamais pour une phrase.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Polices libres (SIL Open Font License), hébergées avec l'app</span><span>06</span></div>
+</section>
+
+<section class="p">
+  <div class="eyebrow"><span>06 · Voix</span><span>Comment on parle</span></div>
+  <h2>On parle comme <em>le groupe WhatsApp.</em></h2>
+  <div class="grid g2" style="flex:1">
+    <div class="card">
+      <h3>Quatre principes</h3>
+      <ul>
+        <li><b>Tutoiement, toujours.</b> « Ta clique », « tes pronos », jamais « vos ».</li>
+        <li><b>Phrases courtes, verbe d'abord.</b> « Parie une bière. » « Relève le défi. »</li>
+        <li><b>On chambre le résultat, pas la personne.</b> « Ton 4-0 était audacieux », pas « tu es nul ».</li>
+        <li><b>Le mot juste de la bande</b> : clique, potes, prono, ardoise, régaler, gage, se dégonfler, chambrer.</li>
+      </ul>
+      <h3 style="margin-top:18px">Lexique à tenir</h3>
+      <table>
+        <tr><th>On dit</th><th>On ne dit pas</th></tr>
+        <tr><td class="ok">clique</td><td class="bad">ligue privée, groupe</td></tr>
+        <tr><td class="ok">prono, pronostiquer</td><td class="bad">mise, miser, parier de l'argent</td></tr>
+        <tr><td class="ok">pari de pote, l'ardoise, régaler</td><td class="bad">dette financière, gains</td></tr>
+        <tr><td class="ok">à gagner, le lot, le gage</td><td class="bad">jackpot, cash, bonus de dépôt</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>La voix en situation</h3>
+      <div class="notif"><b>🍺 Tom te lance un pari</b><span>« Une bière » sur Brest – Marseille. Celui qui marque le moins de points régale. Tu relèves ?</span></div>
+      <div class="notif"><b>⏰ Plus que 2 h avant Lyon – Monaco</b><span>Tu n'as pas encore mis ton prono. Ta clique, elle, est prête.</span></div>
+      <div class="notif"><b>💣 Malus ! Karim avait le score exact</b><span>Tu perds 3 points. Ça pique. La vengeance se prépare journée prochaine.</span></div>
+      <div class="notif"><b>🏁 Journée 14 : +15 points</b><span>⚔️ Duel gagné 15-5 contre Léa. Tu es 1er de la journée, 3e au général.</span></div>
+      <p style="margin-top:10px">Un emoji en tête de notification, pas plus. Jamais d'emoji au milieu d'une phrase d'interface.</p>
+    </div>
+  </div>
+  <div class="foot"><span>cliquebet</span><span>07</span></div>
+</section>
+
+<section class="p volt">
+  <div class="eyebrow"><span>07 · Messages</span><span>Signatures</span></div>
+  <h1 style="font-size:84px">Ta clique.<br>Tes pronos.<br>Ton classement.</h1>
+  <div class="grid g3" style="margin-top:auto;color:var(--ink)">
+    <div><h3>Signature principale</h3><p>Le foot se joue aussi entre potes.</p></div>
+    <div><h3>En une phrase</h3><p>Cliquebet, c'est l'app où ta bande pronostique la Ligue 1, se parie des bières et règle ses comptes chaque journée, sans un euro en jeu.</p></div>
+    <div><h3>Accroches de campagne</h3><p>« Je te parie une bière. » · « Qui régale dimanche ? » · « L'ardoise n'oublie rien. » · « Bats le Coach. »</p></div>
+  </div>
+  <div class="foot"><span>cliquebet</span><span>08</span></div>
+</section>
+
+<section class="p">
+  <div class="eyebrow"><span>08 · L'app</span><span>Le système en action</span></div>
+  <div class="grid" style="grid-template-columns: 1fr auto;gap:40px;flex:1;align-items:center">
+    <div>
+      <h2 style="font-size:44px;margin-bottom:18px">Sombre, dense, <em>lisible en dix secondes.</em></h2>
+      <p class="lead" style="font-size:17px">Fond nuit pour les soirs de match, un seul accent volt pour l'action à faire, des chiffres en gros. Chaque écran répond à une question : je mets quoi, j'en suis où, qui régale.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 14px"><span class="chip v">9/9 pronos</span><span class="chip">Prochain verrou : 2 h</span><span class="chip c">💣 1/1</span><span class="chip g">🍺 Parier</span></div>
+      <div style="display:flex;gap:10px"><span class="btn">Je relève</span><span class="btn ghost">Pas cette fois</span></div>
+      <p style="color:var(--mu);font-size:13.5px;margin-top:14px">Rayons : 14 px (boutons), 20 px (cartes), pilule pour les puces. Un seul bouton volt par écran.</p>
+    </div>
+    <div class="phones"><img src="ecrans/pronos.png" alt=""><img src="ecrans/pari.png" alt="" style="margin-top:36px"><img src="ecrans/classement.png" alt=""></div>
+  </div>
+  <div class="foot"><span>cliquebet</span><span>09</span></div>
+</section>
+
+<section class="p">
+  <div class="eyebrow"><span>09 · Réseaux sociaux</span><span>Kit de lancement</span></div>
+  <h2>Faire parler <em>la clique.</em></h2>
+  <div class="grid g3" style="flex:1">
+    <div class="card"><h3>Trois piliers de contenu</h3><ul><li><b>Le chambrage</b> : le pire prono de la semaine, le « Chat noir », les ardoises qui s'allongent.</li><li><b>Le défi</b> : « Bats le Coach », le duel de la journée, le derby des clubs de cœur.</li><li><b>Le rituel</b> : rappel avant le verrou, bilan du dimanche soir, Gazette de la clique.</li></ul></div>
+    <div class="card"><h3>Formats</h3><ul><li><b>Story 9:16</b> : la carte de bilan générée par l'app (fond nuit, score volt). C'est le premier canal d'acquisition : chaque partage montre le code de la clique.</li><li><b>Reel 15 s</b> : « Je te parie une bière » en trois plans, défi lancé, match, qui régale.</li><li><b>Carrousel</b> : les règles en cinq cartes, une par mécanique.</li></ul></div>
+    <div class="card"><h3>Repères</h3><ul><li><b>Bio</b> : Le foot se joue aussi entre potes. Pronos Ligue 1, zéro argent, 100 % chambrage.</li><li><b>Visuels</b> : aplats nuit, un mot en volt par titre, chiffres énormes en Bricolage condensé.</li><li><b>À éviter</b> : les codes des bookmakers (cotes boostées, « gagnez », billets, néons casino).</li></ul></div>
+  </div>
+  <div class="card" style="margin-top:20px"><p><b>Cadre à respecter.</b> Cliquebet est un jeu gratuit de pronostics, sans mise ni gain d'argent : ne jamais écrire « paris sportifs », « gains » ou « argent à gagner » dans une publicité. Avant d'affirmer « du jamais vu », vérifier chaque comparaison avec la concurrence : l'argument solide est la combinaison des mécaniques, pas l'exclusivité d'une seule.</p></div>
+  <div class="foot"><span>cliquebet</span><span>10</span></div>
+</section>
+
+</body>
+</html>

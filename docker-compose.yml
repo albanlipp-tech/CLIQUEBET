@@ -1,0 +1,28 @@
+# Sur ton propre serveur (VPS) : l'app + Caddy, qui obtient et renouvelle le certificat HTTPS tout seul.
+#   1. fais pointer ton nom de domaine vers le serveur
+#   2. copie .env.example en .env et remplis-le (PUBLIC_URL=https://ton-domaine)
+#   3. DOMAIN=ton-domaine docker compose up -d --build
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+      PORT: "8080"
+      TRUST_PROXY: "1"
+    volumes:
+      - cliquebet-data:/data
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?indique ton nom de domaine : DOMAIN=cliquebet.exemple.fr}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [app]
+volumes:
+  cliquebet-data:
+  caddy-data:

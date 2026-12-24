@@ -1,0 +1,38 @@
+# Déploiement en un clic sur Render (render.com) : « New » → « Blueprint » → choisir ce dépôt.
+# Un service web toujours allumé + un disque persistant pour la base SQLite et les photos de profil.
+services:
+  - type: web
+    name: cliquebet
+    runtime: docker
+    region: frankfurt
+    plan: starter            # le disque persistant n'existe pas sur l'offre gratuite
+    healthCheckPath: /healthz
+    autoDeploy: true
+    disk:
+      name: cliquebet-data
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      - key: DATA_DIR
+        value: /data
+      - key: PORT
+        value: 8080
+      - key: TRUST_PROXY
+        value: 1
+      - key: WEB_CONCURRENCY
+        value: 1
+      - key: TZ_DISPLAY
+        value: Europe/Paris
+      # À renseigner dans le tableau de bord Render (jamais dans ce fichier) :
+      - key: PUBLIC_URL          # l'adresse finale du site, ex. https://cliquebet.onrender.com
+        sync: false
+      - key: ADMIN_USERS         # ton pseudo, pour que personne d'autre ne devienne administrateur
+        sync: false
+      - key: VAPID_PUBLIC_KEY    # npx web-push generate-vapid-keys
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT       # mailto:ton-adresse
+        sync: false
+      - key: ANTHROPIC_API_KEY   # facultatif : coach IA et Gazette
+        sync: false

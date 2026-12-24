@@ -1,0 +1,14 @@
+node_modules
+data
+brand
+widget
+test
+.git
+*.log
+.env
+avatars
+data-demo
+render.yaml
+fly.toml
+docker-compose.yml
+Caddyfile
