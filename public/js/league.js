@@ -3,7 +3,8 @@ import { S, api, h, icon, toast, fail, sheet, confirmSheet, field, avatar, badge
 import { top, loadState, setLeague } from './app.js';
 import { ardoise } from './wagers.js';
 
-export const inviteUrl = (l) => `${location.origin}/?invite=${encodeURIComponent(l.code)}&by=${S.me.id}`;
+// L'invitation passe par la page de présentation, visible sans compte ; son bouton transmet le code à l'app
+export const inviteUrl = (l) => `${location.origin}/bienvenue?invite=${encodeURIComponent(l.code)}&by=${S.me.id}`;
 const inviteText = (l) => `Rejoins « ${l.name} » sur Cliquebet : on pronostique la Ligue 1 entre potes, zéro argent${l.prize ? `, à gagner : ${l.prize}` : ''}. Tu as jusqu'au prochain coup d'envoi 👉`;
 // Juste après la création : la clique ne vaut rien sans les potes, on propose le partage tout de suite
 function readySheet(l) {
