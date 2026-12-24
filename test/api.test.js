@@ -552,6 +552,9 @@ test('aperçu de lien : un lien d\'invitation porte le nom de la clique, sans fa
   assert.match(html, /Clique &lt;b&gt;&quot;OG&quot;&lt;\/b&gt;/);
   assert.ok(!html.includes('<b>"OG"</b>'));
   assert.match(html, /og:image" content="http[^"]+\/icons\/og\.png\?v=2"/);
+  // Le code est appelé à une adresse propre à la version, que les caches peuvent garder sans risque
+  const css = html.match(/href="(\/v\/[0-9a-f]{12}\/css\/app\.css)"/), js = html.match(/src="(\/v\/[0-9a-f]{12}\/js\/app\.js)"/);
+  assert.ok(css && js);
   const plain = await (await fetch(`${base.replace('/api', '')}/?invite=INCONNU99`)).text();
   assert.match(plain, /<title>Cliquebet — les pronos Ligue 1 de ta clique<\/title>/);
 });

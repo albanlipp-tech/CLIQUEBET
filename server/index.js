@@ -27,6 +27,15 @@ app.use(express.json({ limit: '200kb' }));
 app.use('/api', auth.loadUser, routes);
 
 const PUBLIC = path.join(__dirname, '..', 'public');
+// Le code de l'app est aussi servi sous une adresse propre à chaque version (/v/<empreinte>/js/app.js).
+// Un cache intermédiaire (Cloudflare garde les .js et .css 4 h) ne peut donc jamais mélanger deux versions.
+const VERSION = (() => {
+  const fs = require('fs'), hash = require('crypto').createHash('sha256');
+  for (const dir of ['css', 'js']) for (const f of fs.readdirSync(path.join(PUBLIC, dir)).sort()) hash.update(f).update(fs.readFileSync(path.join(PUBLIC, dir, f)));
+  return hash.digest('hex').slice(0, 12);
+})();
+for (const dir of ['css', 'js']) app.use(`/v/${VERSION}/${dir}`, express.static(path.join(PUBLIC, dir), { index: false, maxAge: '365d', immutable: true }));
+app.use('/v', (req, res) => res.set('Cache-Control', 'no-store').status(404).end());
 app.use(express.static(PUBLIC, {
   index: false,
   setHeaders(res, file) {
@@ -43,7 +52,7 @@ app.use('/avatars', express.static(require('./photos').DIR, { maxAge: '365d', im
 // un lien d'invitation affiche le nom de la clique et de celui qui invite, pas un titre générique.
 const fs = require('fs');
 const leagues = require('./leagues');
-const PAGE = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
+const PAGE = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8').replace(/"\/(css|js)\/app\./g, `"/v/${VERSION}/$1/app.`);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TITLE = 'Cliquebet — les pronos Ligue 1 de ta clique';
 const DESC = 'Pronostique la Ligue 1 avec ta clique, parie une bière avec tes potes et grimpe au classement. Sans argent, avec beaucoup de mauvaise foi.';
