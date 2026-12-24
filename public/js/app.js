@@ -1,5 +1,6 @@
 // Démarrage, navigation et écran d'accueil hors connexion.
-import { applyFan, S, api, h, $, icon, logo, toast, fail, sheet, field, seg, skeleton, empty, num, dayLabel, hhmm } from './lib.js';
+import { applyFan, S, api, h, $, icon, toast, fail, sheet, field, seg, skeleton, empty, num, dayLabel, hhmm } from './lib.js';
+import { lockupSvg } from './brand.js';
 import { pronos } from './pronos.js';
 import { matchPage } from './match.js';
 import { board, bilan, player, duel } from './board.js';
@@ -111,16 +112,16 @@ async function landing(invite) {
       } catch (err) { fail(err); btn.disabled = false; }
     } }, field('Pseudo', name), field('Mot de passe', pass), mode === 'register' && !preview ? field('Code d\'invitation', code, 'Un pote t\'a invité ? Entre son code pour rejoindre sa clique.') : null, btn);
     root.replaceChildren(h('div.landing',
-      h('div.brand', logo(44), h('span', 'clique', h('em', 'bet'))),
+      h('div.brand', { html: lockupSvg(46) }),
       preview
-        ? h('div', h('h1', preview.inviter ? [h('em', preview.inviter), ' te défie.'] : ['Ta clique ', h('em', 't\'attend.')]),
+        ? h('div.invite-h', h('h1', preview.inviter ? [h('em', preview.inviter), ' te défie.'] : ['Ta clique ', h('em', 't\'attend.')]),
           h('p.muted', 'Pronos Ligue 1 entre potes. Sans argent, avec beaucoup de mauvaise foi.'),
-          h('div.invite-card.mt', h('div.small.muted', 'Tu es invité dans la clique'), h('div', { style: { font: '800 26px/1.1 var(--disp)', letterSpacing: '-.03em', margin: '4px 0' } }, preview.name),
+          h('div.invite-card.mt', h('div.small.muted', 'Tu es invité dans la clique'), h('div', { style: { font: '900 extra-condensed 31px/1.1 var(--disp)', letterSpacing: '-.03em', margin: '4px 0' } }, preview.name),
             preview.emojis && preview.emojis.length ? h('div', { style: { fontSize: '24px', letterSpacing: '2px', margin: '6px 0 2px' }, 'aria-hidden': 'true' }, preview.emojis.join(' ')) : null,
             h('div.small', `${preview.size} joueur${preview.size > 1 ? 's' : ''} ${preview.size > 1 ? 't\'attendent' : 't\'attend'}${preview.prize ? ' · À gagner : ' + preview.prize : ''}`),
             preview.next ? h('div.small.mt-s', `Prochaine journée : ${dayLabel(preview.next.kickoff).toLowerCase()}, ${hhmm(preview.next.kickoff)}. Pose tes ${preview.next.n} scores avant le coup d'envoi, personne ne les voit avant.`) : null,
             preview.forfeit ? h('div.small.mt-s', `😈 Le dernier : ${preview.forfeit}`) : null))
-        : h('div', dead ? h('div.card.small', { style: { borderColor: 'var(--coral)', marginBottom: '14px' } }, 'Ce lien d\'invitation n\'existe plus. Demande-en un nouveau à ton pote, ou crée ton compte et entre son code plus tard.') : null, h('h1', 'Le foot se joue aussi ', h('em', 'entre potes.')),
+        : h('div', dead ? h('div.card.small', { style: { borderColor: 'var(--coral)', marginBottom: '14px' } }, 'Ce lien d\'invitation n\'existe plus. Demande-en un nouveau à ton pote, ou crée ton compte et entre son code plus tard.') : null, h('h1', 'Assume ', h('em', 'ton prono')),
           h('p.muted', 'Pronostique chaque journée de Ligue 1, grimpe au classement de ta clique et parie une bière avec tes potes. Zéro argent, juste l\'honneur (et un lot à la fin).')),
       preview ? null : h('div.feat',
         h('div', h('b', '1'), h('span', 'Crée ta clique, invite tes potes. Les pronos restent secrets jusqu\'au coup d\'envoi, puis tout le monde voit tout, en direct.')),

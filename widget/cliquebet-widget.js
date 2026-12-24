@@ -19,12 +19,12 @@ const SITE = 'https://ton-site-cliquebet.example'; // l'adresse de ton Cliquebet
 const CLE = 'colle-ta-cle-ici';
 
 // --- Couleurs de la marque ---------------------------------------------------
-const NUIT = new Color('#0B0F14');
-const CARTE = new Color('#1B2430');
-const TEXTE = new Color('#F3F6F8');
-const GRIS = new Color('#93A1B0');
-const VOLT = new Color('#D7FF3E');
-const CORAIL = new Color('#FF5C4D');
+const NUIT = new Color('#0B0C0E');
+const CARTE = new Color('#1F2226');
+const TEXTE = new Color('#F1F0EC');
+const GRIS = new Color('#A0A3A9');
+const FUMIGENE = new Color('#FF4A12');
+const CORAIL = new Color('#FF4D74');
 
 const taille = config.widgetFamily || 'medium';
 const combien = taille === 'small' ? 1 : taille === 'medium' ? 3 : 6;
@@ -50,8 +50,8 @@ function texte(pile, contenu, { taille = 13, gras = false, couleur = TEXTE, lign
 function entete(w, data) {
   const ligne = w.addStack();
   ligne.centerAlignContent();
-  texte(ligne, 'clique', { taille: 13, gras: true });
-  texte(ligne, 'bet', { taille: 13, gras: true, couleur: VOLT });
+  const nom = texte(ligne, 'CLIQUEBET', { taille: 13, gras: true });
+  nom.font = new Font('AvenirNextCondensed-Heavy', 16);
   ligne.addSpacer();
   if (data && data.rank) texte(ligne, `${data.rank}${data.rank === 1 ? 'er' : 'e'} · ${data.points} pts`, { taille: 11, couleur: GRIS });
 }
@@ -76,7 +76,7 @@ function ligneMatch(w, m, grand) {
   haut.centerAlignContent();
   texte(haut, `${m.home.abbr} – ${m.away.abbr}`, { taille: grand ? 20 : 14, gras: true });
   haut.addSpacer();
-  if (fait) texte(haut, `${m.prediction.home}-${m.prediction.away}${m.prediction.bonus ? ' ×2' : ''}${m.prediction.malus ? ' 💣' : ''}`, { taille: grand ? 20 : 14, gras: true, couleur: VOLT });
+  if (fait) texte(haut, `${m.prediction.home}-${m.prediction.away}${m.prediction.bonus ? ' ×2' : ''}${m.prediction.malus ? ' 💣' : ''}`, { taille: grand ? 20 : 14, gras: true, couleur: FUMIGENE });
   else texte(haut, 'À pronostiquer', { taille: grand ? 13 : 11, gras: true, couleur: CORAIL });
 
   const bas = bloc.addStack();

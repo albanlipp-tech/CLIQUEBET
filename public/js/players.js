@@ -61,7 +61,7 @@ async function directory() {
     offset += d.items.length;
     more.style.display = offset < total ? '' : 'none';
     info.textContent = d.counts.players ? `${total} joueur${total > 1 ? 's' : ''}${F.sort === 'rating' ? ` · note affichée à partir de ${d.threshold} minutes jouées` : ''}` : '';
-    if (d.tops) topsBox.replaceChildren(tops(d.tops)); else if (reset) topsBox.replaceChildren();
+    if (d.tops) topsBox.replaceChildren(tops(d.tops) || ''); else if (reset) topsBox.replaceChildren();
   };
   const sortSel = h('select.input', { 'aria-label': 'Trier par', onchange: (e) => { F.sort = e.target.value; load(true); } }, SORTS.map(([v, l]) => h('option', { value: v, selected: v === F.sort ? '' : null }, l)));
   const tops = (t) => {

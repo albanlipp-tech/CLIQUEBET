@@ -60,7 +60,7 @@ async function globalBoard(refresh) {
   const g = await api(`/leaderboard?page=${page}`);
   const inPage = g.rows.some((r) => r.userId === S.me.id);
   return h('div',
-    h('div.card.hl.mt', h('div.row.between', h('div', h('div.small.muted', 'Ta place dans la compétition Cliquebet'), h('div', { style: { font: '800 40px/1 var(--disp)' } }, g.me ? nth(g.me.rank) : '–', h('span.muted', { style: { fontSize: '18px' } }, ` sur ${num(g.players)}`))), h('div.tot', { style: { font: '800 34px/1 var(--disp)', textAlign: 'right' } }, g.me ? g.me.total : 0, h('div.tiny.muted', 'points')))),
+    h('div.card.hl.mt', h('div.row.between', h('div', h('div.small.muted', 'Ta place dans la compétition Cliquebet'), h('div', { style: { font: '900 extra-condensed 48px/1 var(--disp)' } }, g.me ? nth(g.me.rank) : '–', h('span.muted', { style: { fontSize: '18px' } }, ` sur ${num(g.players)}`))), h('div.tot', { style: { font: '900 extra-condensed 41px/1 var(--disp)', textAlign: 'right' } }, g.me ? g.me.total : 0, h('div.tiny.muted', 'points')))),
     !inPage && g.around && g.around.length ? [h('div.sect', h('h2', 'Autour de toi')), h('div.list', g.around.map((r) => rankRow(r, { sub: plural(r.exact + r.upset, 'exact') })))] : null,
     h('div.sect', h('h2', page ? `Places ${page * g.pageSize + 1} à ${page * g.pageSize + g.rows.length}` : 'Le top')),
     h('div.list', g.rows.map((r) => rankRow(r, { sub: plural(r.exact + r.upset, 'exact') }))),
@@ -153,17 +153,17 @@ export async function player({ args }) {
 function lines(series) {
   const W = 320, H = 130, n = series.length, max = Math.max(1, ...series.map((s) => Math.max(s.cumA, s.cumB)));
   const path = (k) => series.map((s, i) => `${i ? 'L' : 'M'}${(n > 1 ? (i / (n - 1)) * (W - 8) : 0) + 4} ${H - 6 - (s[k] / max) * (H - 14)}`).join(' ');
-  return h('div', { role: 'img', 'aria-label': 'Évolution des points cumulés des deux joueurs', html: `<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="none" style="display:block;height:130px"><path d="${path('cumB')}" fill="none" stroke="#4DD8FF" stroke-width="2.5" stroke-linejoin="round"/><path d="${path('cumA')}" fill="none" style="stroke:var(--volt)" stroke-width="2.5" stroke-linejoin="round"/></svg>` });
+  return h('div', { role: 'img', 'aria-label': 'Évolution des points cumulés des deux joueurs', html: `<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="none" style="display:block;height:130px"><path d="${path('cumB')}" fill="none" stroke="#8CC4E6" stroke-width="2.5" stroke-linejoin="round"/><path d="${path('cumA')}" fill="none" style="stroke:var(--volt)" stroke-width="2.5" stroke-linejoin="round"/></svg>` });
 }
 export async function duel({ args }) {
   const id = Number(args[0]);
   const d = await api(`/compare?a=${S.me.id}&b=${id}`);
-  const who = (x, color) => h('div.center', { style: { flex: 1 } }, avatar(x.emoji, 56, x.id), h('div', { style: { fontWeight: 700, marginTop: '6px' } }, x.userId === S.me.id ? 'Toi' : x.name), h('div', { style: { font: '800 40px/1 var(--disp)', color } }, x.total), h('div.tiny.muted', `${nth(x.rank)} sur ${num(d.players)}`));
+  const who = (x, color) => h('div.center', { style: { flex: 1 } }, avatar(x.emoji, 56, x.id), h('div', { style: { fontWeight: 700, marginTop: '6px' } }, x.userId === S.me.id ? 'Toi' : x.name), h('div', { style: { font: '900 extra-condensed 48px/1 var(--disp)', color } }, x.total), h('div.tiny.muted', `${nth(x.rank)} sur ${num(d.players)}`));
   const gap = d.a.total - d.b.total;
   const split = (label, a, b, c, cl) => h('div.card.mt-s', h('div.small.muted', label), h('div.prob.mt-s', a ? h('i.ph', { style: { flex: a } }, a) : null, c ? h('i.pd', { style: { flex: c } }, c) : null, b ? h('i.pa', { style: { flex: b } }, b) : null), h('div.legend', h('span', 'Toi'), h('span', cl), h('span', d.b.name)));
   return h('div',
     top('Duel', { back: true }),
-    h('div.card', h('div.row', who(d.a, 'var(--volt)'), h('div.muted', { style: { font: '800 22px var(--disp)' } }, 'VS'), who(d.b, 'var(--cyan)')),
+    h('div.card', h('div.row', who(d.a, 'var(--volt)'), h('div.muted', { style: { font: '900 extra-condensed 26px var(--disp)' } }, 'VS'), who(d.b, 'var(--cyan)')),
       h('p.center.mt', gap > 0 ? `Tu as ${plural(gap, 'point')} d'avance.` : gap < 0 ? `${d.b.name} a ${plural(-gap, 'point')} d'avance.` : 'Égalité parfaite.')),
     d.series.length ? [h('div.sect', h('h2', 'La course aux points')), h('div.card', lines(d.series), h('div.legend', h('span', `J${d.series[0].n}`), h('span', `J${d.series[d.series.length - 1].n}`)))] : null,
     d.series.length ? split('Journées remportées', d.matchdayWins.a, d.matchdayWins.b, d.matchdayWins.draw, 'égalités') : null,

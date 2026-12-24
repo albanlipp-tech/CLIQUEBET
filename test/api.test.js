@@ -551,7 +551,7 @@ test('aperçu de lien : un lien d\'invitation porte le nom de la clique, sans fa
   assert.match(html, /<meta property="og:title" content="[^"]* te défie sur Cliquebet/);
   assert.match(html, /Clique &lt;b&gt;&quot;OG&quot;&lt;\/b&gt;/);
   assert.ok(!html.includes('<b>"OG"</b>'));
-  assert.match(html, /og:image" content="http[^"]+\/icons\/og\.png"/);
+  assert.match(html, /og:image" content="http[^"]+\/icons\/og\.png\?v=2"/);
   const plain = await (await fetch(`${base.replace('/api', '')}/?invite=INCONNU99`)).text();
   assert.match(plain, /<title>Cliquebet — les pronos Ligue 1 de ta clique<\/title>/);
 });

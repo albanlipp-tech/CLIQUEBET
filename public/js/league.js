@@ -10,7 +10,7 @@ function readySheet(l) {
   const url = inviteUrl(l);
   sheet('Ta clique est prête', (close) => [
     h('p.muted', 'Il manque tes potes. Une clique devient vraiment drôle à partir de 4 : duels, malus, paris à la bière.'),
-    h('div.invite-card', h('div.small.muted', 'Code de la clique'), h('div', { style: { font: '800 34px/1.1 var(--disp)', letterSpacing: '.04em', margin: '4px 0' } }, l.code)),
+    h('div.invite-card', h('div.small.muted', 'Code de la clique'), h('div', { style: { font: '900 extra-condensed 41px/1.1 var(--disp)', letterSpacing: '.04em', margin: '4px 0' } }, l.code)),
     h('a.btn.block', { href: `https://wa.me/?text=${encodeURIComponent(`${inviteText(l)} ${url}`)}`, target: '_blank', rel: 'noopener noreferrer' }, 'Envoyer sur WhatsApp'),
     h('button.btn.block.ghost', { onclick: () => { close(); shareInvite(l); } }, icon('share', 18), 'Partager autrement ou copier le lien'),
   ]);
@@ -91,7 +91,7 @@ export async function leaguePage({ args, refresh }) {
         field('Budget du lot (€)', target, 'Autour de 70 € pour un maillot floqué. 0 pour désactiver la cagnotte.'), field('Lien de la cagnotte', link, 'Lydia, Leetchi, PayPal, Wero… Colle ici le lien de votre cagnotte en ligne.'), h('button.btn.block', { type: 'submit' }, 'Enregistrer'));
     }) }, 'Configurer') : null),
     pot.target ? h('div.card',
-      h('div.row.between', h('div', h('div', { style: { font: '800 34px/1 var(--disp)' } }, `${pot.target} €`), h('div.small.muted', `soit ${String(pot.share.toFixed(2)).replace('.', ',')} € par joueur`)), h('div', { style: { textAlign: 'right' } }, h('div', { style: { font: '800 26px/1 var(--disp)', color: 'var(--volt)' } }, `${pot.paid}/${n}`), h('div.small.muted', 'ont payé'))),
+      h('div.row.between', h('div', h('div', { style: { font: '900 extra-condensed 41px/1 var(--disp)' } }, `${pot.target} €`), h('div.small.muted', `soit ${String(pot.share.toFixed(2)).replace('.', ',')} € par joueur`)), h('div', { style: { textAlign: 'right' } }, h('div', { style: { font: '900 extra-condensed 31px/1 var(--disp)', color: 'var(--volt)' } }, `${pot.paid}/${n}`), h('div.small.muted', 'ont payé'))),
       h('div.progress.mt', h('i', { style: { width: (n ? (pot.paid / n) * 100 : 0) + '%' } })),
       h('div.row.gap.mt', pot.link ? h('a.btn.sm.grow', { href: pot.link, target: '_blank', rel: 'noopener noreferrer' }, 'Ouvrir la cagnotte') : h('span.small.muted.grow', l.isOwner ? 'Ajoute le lien de votre cagnotte en ligne avec « Configurer ».' : 'Le créateur n\'a pas encore ajouté le lien de la cagnotte.'),
         me ? h('button.btn.sm.ghost', { onclick: () => member(S.me.id, { paid: me.paid ? 0 : 1 }) }, me.paid ? 'Annuler « j\'ai payé »' : 'J\'ai payé') : null),

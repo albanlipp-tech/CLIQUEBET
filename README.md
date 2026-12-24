@@ -1,6 +1,6 @@
 # Cliquebet
 
-**Le foot se joue aussi entre potes.** Une app de pronostics Ligue 1 pour ta clique : on pronostique chaque journée, on se parie des bières, on se chambre, et le classement tranche. Zéro argent dans l'app.
+**Assume ton prono.** Une app de pronostics Ligue 1 pour ta clique : on pronostique chaque journée, on se parie des bières, on se chambre, et le classement tranche. Zéro argent dans l'app.
 
 Application web installable (PWA) : elle s'ouvre dans le navigateur et s'ajoute à l'écran d'accueil de l'iPhone ou d'Android comme une app.
 
@@ -175,4 +175,4 @@ widget/    script du widget iPhone
 brand/     kit de marque : logos SVG, guide de marque (PDF + HTML)
 ```
 
-Polices Bricolage Grotesque, Geist et Geist Mono sous licence SIL Open Font License (fichiers de licence dans `public/fonts/`).
+Police Archivo sous licence SIL Open Font License (`public/fonts/LICENSE-archivo.txt`). L'identité « Soir de match » est décrite dans `brand/README.md`.

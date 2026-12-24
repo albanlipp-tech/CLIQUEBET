@@ -1,3 +1,4 @@
+import { crestSvg } from './brand.js';
 // Outils communs : appels API, construction du DOM, formats, composants de base.
 export const S = { me: null, state: null, league: null }; // état partagé de l'app
 
@@ -33,7 +34,7 @@ export function h(sel, props, ...kids) {
     if (v == null || v === false) continue;
     if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else if (k === 'class') el.className += ' ' + v;
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'style' && typeof v === 'object') for (const [p, val] of Object.entries(v)) { if (p.startsWith('--')) el.style.setProperty(p, val); else el.style[p] = val; }
     else if (k === 'html') el.innerHTML = v; // réservé aux SVG internes
     else if (k in el && k !== 'list' && typeof v !== 'string') el[k] = v;
     else el.setAttribute(k, v === true ? '' : v);
@@ -74,7 +75,7 @@ const ICONS = {
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
 };
 export const icon = (name, size = 20) => h('span.ico', { 'aria-hidden': 'true', html: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>` });
-export const logo = (size = 28) => h('span.logo', { 'aria-hidden': 'true', html: `<svg width="${size}" height="${size}" viewBox="0 0 64 64"><path d="M47.32 19.14A20 20 0 1 0 47.32 44.86" fill="none" style="stroke:var(--volt)" stroke-width="9" stroke-linecap="round"/><circle cx="33" cy="32" r="5.5" fill="#F3F6F8"/></svg>` });
+export const logo = (size = 28) => h('span.logo', { 'aria-hidden': 'true', html: crestSvg(size) });
 
 // --- Formats ---------------------------------------------------------------
 const fmt = (opt) => new Intl.DateTimeFormat('fr-FR', opt);
@@ -129,13 +130,13 @@ const hexOf = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '
 const relLum = (hex) => { const [r, g, b] = rgb(hex).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contrast = (a, b) => { const x = relLum(a), y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 // Couleur d'accent tirée du club : éclaircie jusqu'à rester bien lisible sur le fond nuit (un bleu marine ou un grenat tels quels seraient illisibles)
-const accentOf = (hex) => { let c = rgb(hex); for (let i = 0; i < 12 && contrast(hexOf(c), '#1B2430') < 5; i++) c = c.map((v) => v + (255 - v) * 0.14); return hexOf(c); };
+const accentOf = (hex) => { let c = rgb(hex); for (let i = 0; i < 12 && contrast(hexOf(c), '#1F2226') < 5; i++) c = c.map((v) => v + (255 - v) * 0.14); return hexOf(c); };
 // Texte posé sur l'accent : nuit ou blanc, celui qui se lit le mieux
-const inkOn = (hex) => (contrast(hex, '#0B0F14') >= contrast(hex, '#FFFFFF') ? '#0B0F14' : '#FFFFFF');
+const inkOn = (hex) => (contrast(hex, '#0B0C0E') >= contrast(hex, '#FFFFFF') ? '#0B0C0E' : '#FFFFFF');
 const isRed = (hex) => { const [r, g, b] = rgb(hex); const mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx - mn < 40) return false; const h = mx === r ? ((g - b) / (mx - mn)) * 60 : mx === g ? 120 + ((b - r) / (mx - mn)) * 60 : 240 + ((r - g) / (mx - mn)) * 60; return ((h + 360) % 360) >= 335 || ((h + 360) % 360) <= 25; };
 // Un club bleu : la couleur « équipe à l'extérieur » des graphiques (cyan) se confondrait avec l'accent, on la passe à l'ambre
 const isBlue = (hex) => { const [r, g, b] = rgb(hex); return b > r + 30 && b >= g - 10; };
-const mixNight = (hex) => hexOf(rgb(hex).map((v, i) => v * 0.04 + [11, 15, 20][i] * 0.96));
+const mixNight = (hex) => hexOf(rgb(hex).map((v, i) => v * 0.04 + [11, 12, 14][i] * 0.96));
 // Météo au coup d'envoi : l'icône et la température ; `full` ajoute pluie et vent
 export function weatherChip(w, { full = false } = {}) {
   if (!w || w.temp == null) return null;
@@ -162,14 +163,14 @@ export function applyFan() {
   r.classList.toggle('fan-red', !!p && isRed(p.c1));
   r.classList.toggle('fan-cyan', !!p && isBlue(p.c1));
   if (p) { const acc = accentOf(p.c1); r.style.setProperty('--club1', p.c1); r.style.setProperty('--club2', p.c2); r.style.setProperty('--club-accent', acc); r.style.setProperty('--club-ink', inkOn(acc)); }
-  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = p ? mixNight(p.c1) : '#0B0F14';
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = p ? mixNight(p.c1) : '#0B0C0E';
 }
 
 // Pastille de couleur avec l'abréviation du club (utilisée quand l'écusson n'est pas disponible)
 function colorBadge(t, size) {
-  const bg = /^#[0-9a-f]{6}$/i.test(t.color || '') ? t.color : '#3a4656';
+  const bg = /^#[0-9a-f]{6}$/i.test(t.color || '') ? t.color : '#4A4E55';
   const l = lum(bg);
-  return h('span.badge', { title: t.name, style: { width: size + 'px', height: size + 'px', background: bg, color: l > 0.6 ? '#0B0F14' : '#fff', fontSize: Math.round(size * (t.abbr.length > 4 ? 0.24 : t.abbr.length > 3 ? 0.28 : 0.34)) + 'px', boxShadow: l < 0.16 ? 'inset 0 0 0 1.5px #5b6878' : 'none' } }, t.abbr);
+  return h('span.badge', { title: t.name, style: { width: size + 'px', height: size + 'px', background: bg, color: l > 0.6 ? '#0B0C0E' : '#fff', fontSize: Math.round(size * (t.abbr.length > 4 ? 0.24 : t.abbr.length > 3 ? 0.28 : 0.34)) + 'px', boxShadow: l < 0.16 ? 'inset 0 0 0 1.5px #6A6E75' : 'none' } }, t.abbr);
 }
 // Écusson officiel du club ; si l'image manque ou ne charge pas, on retombe sur la pastille
 export function badge(id, size = 36) {

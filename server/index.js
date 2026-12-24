@@ -59,7 +59,7 @@ function page(req) {
       desc = `Pronos Ligue 1 entre potes · ${p.name} · ${p.size} joueur${p.size > 1 ? 's' : ''}${p.prize ? ` · À gagner : ${p.prize}` : ''}. Zéro argent.`;
     }
   }
-  const og = [['og:type', 'website'], ['og:site_name', 'Cliquebet'], ['og:locale', 'fr_FR'], ['og:title', title], ['og:description', desc], ['og:image', `${origin}/icons/og.png`], ['og:image:width', '1200'], ['og:image:height', '630']]
+  const og = [['og:type', 'website'], ['og:site_name', 'Cliquebet'], ['og:locale', 'fr_FR'], ['og:title', title], ['og:description', desc], ['og:image', `${origin}/icons/og.png?v=2`], ['og:image:width', '1200'], ['og:image:height', '630']]
     .map(([k, v]) => `<meta property="${k}" content="${esc(v)}">`).join('\n') + '\n<meta name="twitter:card" content="summary_large_image">';
   return PAGE.replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`).replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(desc)}">\n${og}`);
 }
