@@ -1,6 +1,6 @@
-// Coach IA : discussion avec un analyste Ligue 1 nourri des données de l'app.
+// Scout IA : discussion avec un analyste Ligue 1 nourri des données de l'app (rangée dans l'onglet Scout).
 import { S, api, h, icon, fail, empty } from './lib.js';
-import { bell } from './app.js';
+import { top } from './app.js';
 
 const history = []; // la conversation vit le temps de la session
 let ctx = {};
@@ -26,7 +26,7 @@ export async function coachPage({ refresh }) {
   let pending = null;
   try { pending = JSON.parse(sessionStorage.getItem('cb_coach') || 'null'); sessionStorage.removeItem('cb_coach'); } catch { /* ignore */ }
   if (pending) ctx = { matchId: pending.matchId, matchday: pending.matchday };
-  if (!st.enabled) return h('div', h('header.top', h('h1', 'Coach IA'), bell()), empty('🧠', 'Le coach n\'est pas encore activé', 'Il a besoin d\'une clé d\'API Claude configurée sur le serveur (voir le guide d\'installation). En attendant, toute l\'analyse chiffrée est dans la fiche de chaque match.', h('a.btn', { href: '#/pronos' }, 'Voir les matchs')));
+  if (!st.enabled) return h('div', top('Scout IA', { back: '#/scout' }), empty('🧠', 'Le scout IA n\'est pas encore activé', 'Il a besoin d\'une clé d\'API Claude configurée sur le serveur (voir le guide d\'installation). En attendant, toute l\'analyse chiffrée est dans la fiche de chaque match.', h('a.btn', { href: '#/pronos' }, 'Voir les matchs')));
   const chat = h('div.chat', { 'aria-live': 'polite' });
   const left = h('span.tiny.muted');
   const paintLeft = (used) => { left.textContent = `${Math.max(0, st.limit - used)} question${st.limit - used > 1 ? 's' : ''} restante${st.limit - used > 1 ? 's' : ''} aujourd'hui`; };
@@ -35,7 +35,7 @@ export async function coachPage({ refresh }) {
   const intro = h('div', h('div.card', h('h3', 'Ton analyste Ligue 1'), h('p.small.muted.mt-s', 'Je connais le classement, la forme, les stats domicile/extérieur, l\'xG estimé, les cotes et le barème du jeu. Je peux aussi chercher les dernières infos (blessés, suspendus, compos probables).')),
     h('div.sugg.mt', SUGG.map((q) => h('button', { onclick: () => send(q) }, q))));
   history.forEach((m) => { const el = bubble(m.role, m.role === 'user' ? m.content : ''); if (m.role !== 'user') el.append(...md(m.content)); });
-  const input = h('textarea', { rows: 1, placeholder: 'Pose ta question au coach…', maxLength: 600, 'aria-label': 'Ta question', onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } } });
+  const input = h('textarea', { rows: 1, placeholder: 'Pose ta question au scout…', maxLength: 600, 'aria-label': 'Ta question', onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } } });
   const btn = h('button.btn', { type: 'submit', 'aria-label': 'Envoyer', style: { padding: '0 14px' } }, icon('send', 20));
   const form = h('form', { onsubmit: (e) => { e.preventDefault(); const q = input.value.trim(); if (q) send(q); } }, input, btn);
   let busy = false;
@@ -43,13 +43,13 @@ export async function coachPage({ refresh }) {
     if (busy) return;
     busy = true; btn.disabled = true; input.value = ''; intro.hidden = true;
     history.push({ role: 'user', content: q }); bubble('user', q);
-    const out = bubble('bot', ''); const body = h('div'); const status = h('span.status', 'Le coach réfléchit…'); out.append(body, status);
+    const out = bubble('bot', ''); const body = h('div'); const status = h('span.status', 'Le scout réfléchit…'); out.append(body, status);
     let text = '';
     const scroll = () => window.scrollTo({ top: document.body.scrollHeight });
     scroll();
     try {
       const res = await fetch('/api/coach', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-requested-with': 'cliquebet' }, body: JSON.stringify({ messages: history.slice(-12), ...ctx }) });
-      if (!res.ok || !res.body) throw new Error('Le coach est indisponible pour le moment.');
+      if (!res.ok || !res.body) throw new Error('Le scout IA est indisponible pour le moment.');
       const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
       for (;;) {
         const { done, value } = await reader.read();
@@ -72,7 +72,7 @@ export async function coachPage({ refresh }) {
   }
   if (pending && pending.q) setTimeout(() => send(pending.q), 50);
   return h('div',
-    h('header.top', h('h1', 'Coach IA'), history.length ? h('button.chip', { onclick: () => { history.length = 0; ctx = {}; refresh(); } }, 'Nouvelle discussion') : null, bell()),
+    top('Scout IA', { back: '#/scout', right: history.length ? h('button.chip', { onclick: () => { history.length = 0; ctx = {}; refresh(); } }, 'Nouvelle discussion') : null }),
     intro, chat,
     h('div.composer', form, h('div.row.between', { style: { maxWidth: '532px', margin: '4px auto 0' } }, left, h('span.tiny.muted', 'Une IA peut se tromper : c\'est toi qui pronostiques.'))));
 }

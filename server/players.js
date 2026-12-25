@@ -7,6 +7,7 @@ const { now } = require('./time');
 const P = require('./players-parse');
 const tm = require('./provider-transfermarkt');
 const photos = require('./player-photos');
+const tactics = require('./tactics');
 const { HttpError } = require('./game');
 
 const fail = (status, msg) => { throw new HttpError(status, msg); };
@@ -710,6 +711,52 @@ function squad(teamId) {
   });
 }
 
+/**
+ * Palette tactique d'un club : son dernier onze de départ et son onze type, placés sur le terrain.
+ * Le onze type part du système le plus utilisé cette saison, puis donne chaque poste au joueur encore au club qui l'a le plus souvent occupé.
+ */
+function board(teamId) {
+  return cached(`board|${teamId}`, (S) => {
+    const id = Number(teamId);
+    if (!S.teams.has(id)) return null;
+    const byMatch = new Map(); // match -> titulaires du club
+    for (const p of S.players.values()) for (const l of p.lines) if (l.team_id === id && l.starter) { if (!byMatch.has(l.match_id)) byMatch.set(l.match_id, []); byMatch.get(l.match_id).push({ p, l }); }
+    const games = (S.teamMatches.get(id) || []).filter((mid) => (byMatch.get(mid) || []).length >= 10)
+      .map((mid) => { const xi = byMatch.get(mid); return { m: S.matches.get(mid), xi, lay: tactics.layout(xi.map(({ p, l }) => ({ p, fine: l.fine, pos: l.pos || p.pos, num: l.num || p.num }))) }; });
+    if (!games.length) return { teamId: id, n: 0, formations: [], last: null, typical: null };
+    const here = (p) => p.team_id === id && !p.gone;
+    const short = (name) => { const w = String(name).trim().split(/\s+/); return w.length > 1 ? w[w.length - 1] : w[0]; };
+    const token = (x, extra = {}) => ({
+      id: x.p.id, name: short(x.p.name), full: x.p.name, num: x.num || x.p.num || null, ph: x.p.photo ? x.p.photo.small : undefined, x: x.x, y: x.y, role: x.fine || POS[x.pos] || null,
+      left: here(x.p) ? undefined : 1, st: x.p.status && ['blesse', 'suspendu', 'autre', 'incertain'].includes(x.p.status.kind) ? x.p.status.kind : undefined, ...extra,
+    });
+    const g = games[games.length - 1], home = g.m.home_id === id;
+    const last = { matchId: g.m.id, matchday: g.m.matchday, oppId: home ? g.m.away_id : g.m.home_id, home, gf: home ? g.m.home_score : g.m.away_score, ga: home ? g.m.away_score : g.m.home_score, formation: g.lay.formation, players: g.lay.players.map((x) => token(x)) };
+
+    const count = new Map();
+    for (const x of games) count.set(x.lay.formation, (count.get(x.lay.formation) || 0) + 1);
+    const formations = [...count.entries()].map(([f, n]) => ({ f, n })).sort((a, b) => (b.n - a.n) || (games.map((x) => x.lay.formation).lastIndexOf(b.f) - games.map((x) => x.lay.formation).lastIndexOf(a.f)));
+    const model = games.filter((x) => x.lay.formation === formations[0].f).pop(); // le match le plus récent joué dans le système préféré
+    const starts = new Map(); // joueur -> { poste fin -> titularisations, '*' -> total }
+    for (const x of games) for (const { p, l } of x.xi) { if (!starts.has(p.id)) starts.set(p.id, { p, n: {} }); const e = starts.get(p.id); e.n[l.fine || '?'] = (e.n[l.fine || '?'] || 0) + 1; e.n['*'] = (e.n['*'] || 0) + 1; }
+    const pool = [...starts.values()].filter((e) => here(e.p));
+    const taken = new Set();
+    const slots = model.lay.players.map((x) => ({ x, best: Math.max(0, ...pool.map((e) => e.n[x.fine || '?'] || 0)) })).sort((a, b) => b.best - a.best);
+    const chosen = new Map();
+    for (const s of slots) {
+      const free = pool.filter((e) => !taken.has(e.p.id));
+      const pick = free.filter((e) => e.n[s.x.fine || '?']).sort((a, b) => (b.n[s.x.fine || '?'] - a.n[s.x.fine || '?']) || (b.n['*'] - a.n['*']))[0]
+        || (here(s.x.p) && !taken.has(s.x.p.id) ? starts.get(s.x.p.id) : null)
+        || free.filter((e) => e.p.pos === (s.x.pos || s.x.p.pos)).sort((a, b) => b.n['*'] - a.n['*'])[0];
+      if (!pick) continue;
+      taken.add(pick.p.id);
+      chosen.set(s.x, pick);
+    }
+    const typicalPlayers = model.lay.players.filter((x) => chosen.has(x)).map((x) => { const e = chosen.get(x); return token({ ...x, p: e.p, num: e.p.num }, { starts: e.n['*'] }); });
+    return { teamId: id, n: games.length, formations, last, typical: { formation: model.lay.formation, players: typicalPlayers, absent: typicalPlayers.filter((t) => t.st && t.st !== 'incertain').length } };
+  });
+}
+
 /** « État de forme » d'un club : forme récente, blessés, suspendus, incertains, hors groupe, joueurs sous la menace. */
 function teamStatus(teamId) {
   return cached(`status|${teamId}`, (S) => {
@@ -842,6 +889,7 @@ function mount(router, admin, h) {
   })));
   router.get('/l1/players/:id', h((req) => sheet(int(req.params.id)) || fail(404, 'Joueur introuvable.')));
   router.get('/l1/teams/:id/squad', h((req) => squad(int(req.params.id)) || fail(404, 'Équipe introuvable.')));
+  router.get('/l1/teams/:id/board', h((req) => board(int(req.params.id)) || fail(404, 'Équipe introuvable.')));
   router.get('/l1/teams/:id/status', h((req) => teamStatus(int(req.params.id)) || fail(404, 'Équipe introuvable.')));
   router.get('/l1/photo-credits', h(() => ({ on: photos.ON, items: photos.credits() })));
   router.get('/l1/match/:id/players', h((req) => matchPlayers(int(req.params.id))));
@@ -870,6 +918,6 @@ function mount(router, admin, h) {
 module.exports = {
   touch: bump,
   mount, tick, backfill, pendingMatches, applyRoster, recordMatch, applyValues, applyAbsences, importValues, setValue, setStatus,
-  directory, sheet, squad, teamStatus, matchPlayers, coachLines, overview, snapshot, yellowWatch, refreshRoster, refreshValues, refreshAbsences, activeTeams,
+  directory, sheet, squad, board, teamStatus, matchPlayers, coachLines, overview, snapshot, yellowWatch, refreshRoster, refreshValues, refreshAbsences, activeTeams,
   METRICS, BY_POS, MANUAL,
 };

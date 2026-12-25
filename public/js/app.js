@@ -7,6 +7,7 @@ import { board, bilan, player, duel } from './board.js';
 import { statsPage, teamPage } from './stats.js';
 import { playersPage } from './players.js';
 import { coachPage } from './coach.js';
+import { scoutPage } from './scout.js';
 import { leaguePage, createLeagueSheet, joinLeagueSheet } from './league.js';
 import { mePage, seasonPage, rulesPage, notifsPage, adminPage } from './me.js';
 import { awardsPage, celebrate } from './awards.js';
@@ -15,10 +16,10 @@ const ROUTES = {
   pronos: [pronos, 'pronos'], express: [(c) => pronos({ ...c, express: true }), 'pronos'], match: [matchPage, 'pronos'],
   classement: [board, 'classement'], bilan: [bilan, 'classement'], joueur: [player, 'classement'], duel: [duel, 'classement'],
   stats: [statsPage, 'classement'], equipe: [teamPage, 'classement'], joueurs: [playersPage, 'classement'], // #/joueurs = annuaire L1, #/joueurs/:id = fiche scout
-  coach: [coachPage, 'coach'],
+  scout: [scoutPage, 'scout'], coach: [coachPage, 'scout'], // #/scout = le hub Ligue 1, #/coach = le scout IA (la discussion)
   moi: [mePage, 'moi'], clique: [leaguePage, 'clique'], saison: [seasonPage, 'moi'], regles: [rulesPage, 'moi'], notifs: [notifsPage, 'moi'], admin: [adminPage, 'moi'], medailles: [awardsPage, 'moi'],
 };
-const TABS = [['pronos', 'Pronos', 'pronos'], ['classement', 'Classement', 'trophy'], ['clique', 'Clique', 'users'], ['coach', 'Coach', 'spark'], ['moi', 'Moi', 'user']];
+const TABS = [['pronos', 'Pronos', 'pronos'], ['classement', 'Classement', 'trophy'], ['clique', 'Clique', 'users'], ['scout', 'Scout', 'board'], ['moi', 'Moi', 'user']];
 
 export function setLeague(id) {
   S.league = id;
@@ -126,7 +127,7 @@ async function landing(invite) {
       preview ? null : h('div.feat',
         h('div', h('b', '1'), h('span', 'Crée ta clique, invite tes potes. Les pronos restent secrets jusqu\'au coup d\'envoi, puis tout le monde voit tout, en direct.')),
         h('div', h('b', '2'), h('span', '« Je te parie une bière » : défie un pote sur un match, le perdant régale et l\'ardoise s\'en souvient. Plus les malus, l\'espionnage et un duel chaque journée.')),
-        h('div', h('b', '3'), h('span', 'Stats, cotes et coach IA pour décider en dix secondes. Après la journée, la Gazette de la clique raconte qui a brillé et qui a coulé.'))),
+        h('div', h('b', '3'), h('span', 'Stats, cotes, palettes tactiques et scout IA pour décider en dix secondes. Après la journée, la Gazette de la clique raconte qui a brillé et qui a coulé.'))),
       h('div.card.mt', seg([['register', 'Créer un compte'], ['login', 'J\'ai déjà un compte']], mode, (v) => { mode = v; draw(); }), h('div.mt', form)),
       pub && pub.players >= 1000 ? h('p.center.small.muted.mt', `${num(pub.players)} joueurs · ${num(pub.leagues)} cliques`) : null,
       h('p.center.tiny.muted.mt', 'Jeu gratuit entre amis, sans mise d\'argent. En créant un compte, tu acceptes que ton pseudo et tes pronos soient visibles des autres joueurs après chaque coup d\'envoi.')));

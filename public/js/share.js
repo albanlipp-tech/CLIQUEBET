@@ -147,3 +147,37 @@ export async function shareMedal(m, status) {
   x.fillStyle = '#A0A3A9'; x.font = FONT.body(36); x.fillText(location.host, 90, H - 120);
   await deliver(c, `cliquebet-medaille-${m.key}.png`, m.name);
 }
+
+// La palette tactique d'un club : le terrain, les onze pions, le système
+export async function shareBoard(b) {
+  const accent = hex6(cssVar('--volt', '#FF4A12')), club = hex6(b.color || accent);
+  const { c, x, W } = await story(accent);
+  x.fillStyle = '#A0A3A9'; x.font = FONT.body(40); x.fillText(b.label, 90, 330, W - 180);
+  x.fillStyle = '#F1F0EC'; x.font = FONT.disp(120); x.fillText(b.name.toUpperCase(), 90, 465, W - 180);
+  if (b.formation) { x.fillStyle = accent; x.font = FONT.disp(84); x.fillText(b.formation, 90, 570); }
+  // Terrain
+  const px = 90, py = 640, pw = W - 180, ph = 1130, u = pw / 68, v = ph / 88;
+  x.fillStyle = '#12301F'; x.beginPath(); x.roundRect(px, py, pw, ph, 20); x.fill();
+  x.strokeStyle = 'rgba(255,255,255,.34)'; x.lineWidth = 4;
+  const rect = (a, b2, w, h2) => x.strokeRect(px + a * u, py + b2 * v, w * u, h2 * v);
+  rect(2, 2, 64, 84); rect(17, 2, 34, 13.5); rect(26, 2, 16, 5); rect(17, 72.5, 34, 13.5); rect(26, 81, 16, 5);
+  x.beginPath(); x.moveTo(px + 2 * u, py + 44 * v); x.lineTo(px + 66 * u, py + 44 * v); x.stroke();
+  x.beginPath(); x.ellipse(px + 34 * u, py + 44 * v, 7.6 * u, 7.6 * u, 0, 0, Math.PI * 2); x.stroke();
+  // Pions
+  const lumOf = (hx) => { const n = parseInt(hx.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+  const ink = lumOf(club) > 0.6 ? '#0B0C0E' : '#FFFFFF';
+  x.textAlign = 'center';
+  for (const p of b.players) {
+    const cx = px + (p.x / 100) * pw, cy = py + (p.y / 100) * ph;
+    x.fillStyle = club; x.beginPath(); x.arc(cx, cy - 14, 46, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 5; x.stroke();
+    x.fillStyle = ink; x.font = FONT.disp(46); x.fillText(String(p.num || ''), cx, cy + 4);
+    x.font = FONT.body(30, 700);
+    const w = Math.min(230, x.measureText(p.name).width + 24);
+    x.fillStyle = 'rgba(11,12,14,.82)'; x.beginPath(); x.roundRect(cx - w / 2, cy + 40, w, 44, 8); x.fill();
+    x.fillStyle = '#F1F0EC'; x.fillText(p.name, cx, cy + 72, 206);
+  }
+  x.textAlign = 'left';
+  x.fillStyle = '#A0A3A9'; x.font = FONT.body(34); x.fillText('Palette tactique · Scout Cliquebet', 90, 1850, W - 180);
+  await deliver(c, `cliquebet-palette-${b.teamId}.png`, `${b.name} : ${b.label}`);
+}

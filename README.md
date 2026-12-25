@@ -16,7 +16,7 @@ Application web installable (PWA) : elle s'ouvre dans le navigateur et s'ajoute 
 - **Club de cœur** : +2 sur le score exact de ton club, et un **derby** quand deux clubs de cœur de la clique s'affrontent.
 - **Paris de saison** : podium, relégués, meilleur buteur, meilleur passeur, flop et surprise.
 - **Aide à la décision** : cotes, probabilités, forme, domicile/extérieur, résultats contre le haut et le bas de tableau, xG estimé, scores les plus probables.
-- **Coach IA** spécialiste de la Ligue 1, **Le Coach** (un joueur fantôme à battre) et **La Gazette** (le journal de ta clique après chaque journée).
+- **Scout** : l'onglet Ligue 1 (ton club de cœur ou le championnat, palettes tactiques des 18 clubs, chiffres de la saison) et son **Scout IA** spécialiste de la Ligue 1, **Le Coach** (un joueur fantôme à battre) et **La Gazette** (le journal de ta clique après chaque journée).
 - **Direct** : score, buteurs, cartons, changements, compositions, stade, diffuseur, résumé vidéo quand il est en ligne.
 - **Notifications** réglables une par une : rappel 2 h avant, évolution du score, points en fin de match, bilan de journée, vie de la clique.
 - **Cagnotte suivie** (qui a payé, souhait de lot) avec lien vers une cagnotte externe.
@@ -103,7 +103,7 @@ L'image est construite et publiée par GitHub à chaque mise à jour de la branc
 | `ADMIN_USERS` | Pseudos administrateurs, séparés par des virgules |
 | `WEB_CONCURRENCY` | Nombre de processus web |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Facultatif : tes propres clés de notifications push (`npx web-push generate-vapid-keys`). À défaut, l'app crée les siennes au premier démarrage et les garde dans la base |
-| `ANTHROPIC_API_KEY` | Active le coach IA et la Gazette. À saisir dans les secrets de l'hébergeur, jamais dans le code |
+| `ANTHROPIC_API_KEY` | Active le scout IA et la Gazette. À saisir dans les secrets de l'hébergeur, jamais dans le code |
 | `COACH_MODEL` | Modèle du coach (par défaut `claude-opus-5-6`) |
 | `COACH_DAILY_MAX`, `GAZETTE_PER_USER`, `GAZETTE_DAILY_MAX` | Plafonds d'usage de l'IA |
 | `TRUST_PROXY` | `1` derrière un répartiteur ou un proxy HTTPS (Render, Fly, Caddy) pour lire la vraie adresse du visiteur |
@@ -119,7 +119,7 @@ Sauvegarde : copie régulière du dossier `DATA_DIR`, qui contient la base, les 
 
 iOS n'envoie des notifications web qu'aux apps **ajoutées à l'écran d'accueil** (Partager → Sur l'écran d'accueil), à partir d'iOS 16.4. L'app l'explique au joueur au moment d'activer les notifications.
 
-### Coach IA
+### Scout IA
 
 Sans clé, l'app fonctionne normalement : le coach et la Gazette sont simplement désactivés. Avec une clé, le coach répond à partir des statistiques de l'app et d'une recherche web (blessés, suspendus, compositions probables). Il est limité à 15 questions par joueur et par jour. Le modèle par défaut demande une conservation des données de 30 jours côté Anthropic.
 

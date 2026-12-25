@@ -19,7 +19,7 @@ const enabled = () => !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_
 let client = null;
 const getClient = () => (client || (client = new Anthropic()));
 
-const SYSTEM = `Tu es le Coach Cliquebet : un analyste football spécialiste de la Ligue 1, intégré à Cliquebet, une application de pronostics entre amis. Il n'y a pas d'argent en jeu : les joueurs marquent des points et se disputent un classement privé. Ton rôle est d'aider le joueur à poser le meilleur prono possible, en lui expliquant pourquoi.
+const SYSTEM = `Tu es le Scout Cliquebet : un analyste football spécialiste de la Ligue 1, intégré à Cliquebet, une application de pronostics entre amis. Il n'y a pas d'argent en jeu : les joueurs marquent des points et se disputent un classement privé. Ton rôle est d'aider le joueur à poser le meilleur prono possible, en lui expliquant pourquoi.
 
 # Le jeu
 Chaque joueur pronostique le score exact de chaque match (score à la fin du temps réglementaire), jusqu'au coup d'envoi. Barème :
@@ -75,7 +75,7 @@ function sanitizeHistory(messages) {
  */
 async function ask(user, { messages, matchday, matchId }, send) {
   const cfg = getConfig();
-  if (!enabled()) return send({ type: 'error', message: 'Le coach IA n\'est pas encore activé sur cette clique.' });
+  if (!enabled()) return send({ type: 'error', message: 'Le scout IA n\'est pas encore activé sur cette clique.' });
   const history = sanitizeHistory(messages);
   if (!history.length || history[history.length - 1].role !== 'user') return send({ type: 'error', message: 'Pose ta question au coach.' });
   const u = usageToday(user.id);
@@ -138,10 +138,10 @@ async function ask(user, { messages, matchday, matchId }, send) {
   } catch (err) {
     // On rend sa question au joueur si l'appel a échoué
     run('UPDATE coach_usage SET n = MAX(0, n - 1) WHERE user_id = ? AND day = ?', user.id, u.day);
-    let message = 'Le coach est indisponible pour le moment. Réessaie dans un instant.';
-    if (err instanceof Anthropic.AuthenticationError) message = 'Clé API du coach invalide : l\'admin doit la vérifier.';
-    else if (err instanceof Anthropic.PermissionDeniedError) message = 'La clé API du coach n\'a pas accès à ce modèle.';
-    else if (err instanceof Anthropic.RateLimitError) message = 'Le coach est très sollicité. Réessaie dans une minute.';
+    let message = 'Le scout IA est indisponible pour le moment. Réessaie dans un instant.';
+    if (err instanceof Anthropic.AuthenticationError) message = 'Clé API du scout IA invalide : l\'admin doit la vérifier.';
+    else if (err instanceof Anthropic.PermissionDeniedError) message = 'La clé API du scout IA n\'a pas accès à ce modèle.';
+    else if (err instanceof Anthropic.RateLimitError) message = 'Le scout IA est très sollicité. Réessaie dans une minute.';
     else if (err instanceof Anthropic.APIError) console.warn('[coach] erreur API', err.status, err.message);
     else console.warn('[coach]', err && err.message);
     send({ type: 'error', message });
@@ -150,7 +150,7 @@ async function ask(user, { messages, matchday, matchId }, send) {
 
 // Mode démo/test (COACH_MOCK=1) : réponse factice, sans appel à l'API
 async function mock(send) {
-  const text = '**Réponse de démonstration** — le coach IA n\'est pas branché sur cette instance. Ajoute une clé API pour obtenir de vraies analyses.';
+  const text = '**Réponse de démonstration** — le scout IA n\'est pas branché sur cette instance. Ajoute une clé API pour obtenir de vraies analyses.';
   for (const part of text.match(/.{1,24}/gs)) { send({ type: 'text', text: part }); await new Promise((r) => setTimeout(r, 15)); }
   send({ type: 'done' });
 }
@@ -169,7 +169,7 @@ async function gazette(user, leagueId, matchday, { allow } = {}) {
   const lg = leagues.mustBeMember(leagueId, user.id);
   const done = get('SELECT text FROM gazettes WHERE league_id = ? AND matchday = ?', lg.id, matchday);
   if (done) return { text: done.text };
-  if (!enabled()) game.fail(503, 'La Gazette a besoin du coach IA, qui n\'est pas encore activé.');
+  if (!enabled()) game.fail(503, 'La Gazette a besoin du scout IA, qui n\'est pas encore activé.');
   const r = board.recap(user, matchday, lg.id);
   if (!r.complete) game.fail(400, 'La Gazette paraît une fois la journée terminée.');
   const last = get('SELECT MAX(kickoff) AS k FROM matches WHERE matchday = ?', matchday);
@@ -204,7 +204,7 @@ async function gazette(user, leagueId, matchday, { allow } = {}) {
   ].filter(Boolean).join('\n');
   let text;
   if (process.env.COACH_MOCK) {
-    text = `ÉDITION DE DÉMONSTRATION\n\nLa Gazette s'écrit avec le coach IA : branche une clé API pour lire le vrai journal de « ${lg.name} » après chaque journée.`;
+    text = `ÉDITION DE DÉMONSTRATION\n\nLa Gazette s'écrit avec le scout IA : branche une clé API pour lire le vrai journal de « ${lg.name} » après chaque journée.`;
   } else {
     const params = { model: MODEL, max_tokens: 4000, output_config: { effort: 'low' }, system: GAZETTE, messages: [{ role: 'user', content: data }] };
     if (FALLBACKS) { params.betas = ['server-side-fallback-2026-07-01']; params.fallbacks = 'default'; }

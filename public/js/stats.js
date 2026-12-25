@@ -2,6 +2,7 @@
 import { S, api, h, badge, formDots, seg, tile, nth, dm, RES } from './lib.js';
 import { top, bell } from './app.js';
 import { squadStatus, squadList } from './players.js';
+import { boardBlock } from './scout.js';
 
 const dec = (x, n = 2) => (x == null ? '–' : x.toFixed(n).replace('.', ','));
 let tab = 'table', venue = 'all';
@@ -55,5 +56,6 @@ export async function teamPage({ args }) {
     t.topScores.length ? h('div.card.mt-s', h('div.tiny.muted', 'Ses scores les plus fréquents (buts pour - contre)'), h('div.row.gap-s.wrap.mt-s', t.topScores.map((s) => h('span.pick', h('b', s.score), `×${s.n}`)))) : null,
     t.next.length ? [h('div.sect', h('h2', 'À venir')), h('div.list', t.next.map((g) => h('a.li', { href: `#/match/${g.matchday}/${g.matchId}` }, badge(g.oppId, 26), h('div.grow', h('div.small', `${g.home ? 'vs' : 'à'} ${S.teams.get(g.oppId).name}`), h('div.tiny.muted', `J${g.matchday} · ${dm(g.kickoff)} · adversaire ${nth(g.oppRank)}`)))))] : null,
     h('div.sect', h('h2', 'Résultats')), h('div.list', t.results.map(res)),
+    h('div.sect', h('h2', 'Palette tactique')), boardBlock(id),
     h('div.sect', h('h2', 'État de forme')), squadStatus(id, { title: false }), squadList(id)); // blessés, suspendus, effectif (public/js/players.js)
 }

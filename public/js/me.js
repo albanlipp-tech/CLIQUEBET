@@ -267,6 +267,6 @@ export async function adminPage({ refresh }) {
   }
   return h('div', top('Administration', { back: '#/moi' }),
     h('div.tiles.four', tile(num(o.counts.users), 'joueurs'), tile(num(o.counts.leagues), 'cliques'), tile(num(o.counts.predictions), 'pronos'), tile(num(o.counts.pushDevices), 'appareils notifiés')),
-    h('p.tiny.muted.mt-s', `Coach IA : ${o.coachEnabled ? 'activé' : 'désactivé (pas de clé d\'API sur le serveur)'} · file de notifications : ${o.counts.pushQueue}`),
+    h('p.tiny.muted.mt-s', `Scout IA : ${o.coachEnabled ? 'activé' : 'désactivé (pas de clé d\'API sur le serveur)'} · file de notifications : ${o.counts.pushQueue}`),
     h('div.mt', seg([['matches', 'Matchs'], ['settings', 'Barème'], ['users', 'Joueurs'], ['season', 'Saison']], aTab, (v) => { aTab = v; refresh(); })), body);
 }

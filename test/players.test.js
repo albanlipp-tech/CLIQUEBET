@@ -313,3 +313,52 @@ test('API : connexion obligatoire, annuaire, recherche, fiche, effectif, état d
   const ov = (await A('GET', '/admin/l1/overview')).body;
   assert.ok(ov.players > 0 && ov.lines > 0 && ov.provider === null);
 });
+
+// --- Scout : palettes tactiques ---------------------------------------------------------------------------------
+const tactics = require('../server/tactics');
+const xi = (...fines) => fines.map((fine, i) => ({ fine, pos: null, n: i }));
+
+test('palette tactique : le système se lit dans les postes occupés', () => {
+  const back4 = ['Gardien', 'Latéral gauche', 'Défenseur central gauche', 'Défenseur central droit', 'Latéral droit'];
+  assert.equal(tactics.layout(xi(...back4, 'Milieu gauche', 'Milieu droit', 'Milieu offensif gauche', 'Milieu offensif', 'Milieu offensif droit', 'Avant-centre')).formation, '4-2-3-1');
+  assert.equal(tactics.layout(xi(...back4, 'Milieu gauche', 'Milieu axial gauche', 'Milieu axial droit', 'Milieu droit', 'Attaquant axe gauche', 'Attaquant axe droit')).formation, '4-4-2');
+  assert.equal(tactics.layout(xi(...back4, 'Milieu défensif', 'Milieu axial gauche', 'Milieu axial droit', 'Ailier gauche', 'Avant-centre', 'Ailier droit')).formation, '4-1-2-3');
+  assert.equal(tactics.layout(xi('Gardien', 'Défenseur central gauche', 'Défenseur central', 'Défenseur central droit', 'Piston gauche', 'Milieu axial gauche', 'Milieu axial', 'Milieu axial droit', 'Piston droit', 'Attaquant axe gauche', 'Attaquant axe droit')).formation, '3-5-2');
+});
+
+test('palette tactique : onze joueurs dans le terrain, de gauche à droite, sans chevauchement', () => {
+  const lay = tactics.layout(xi('Avant-centre', 'Milieu offensif droit', 'Latéral droit', 'Gardien', 'Milieu droit', 'Défenseur central droit', 'Milieu offensif', 'Défenseur central gauche', 'Milieu gauche', 'Latéral gauche', 'Milieu offensif gauche'));
+  assert.equal(lay.players.length, 11);
+  for (const p of lay.players) assert.ok(p.x >= 8 && p.x <= 92 && p.y >= 8 && p.y <= 94, `${p.fine} hors du terrain`);
+  const at = (fine) => lay.players.find((p) => p.fine === fine);
+  assert.ok(at('Latéral gauche').x < at('Défenseur central gauche').x && at('Défenseur central gauche').x < at('Défenseur central droit').x && at('Défenseur central droit').x < at('Latéral droit').x);
+  assert.ok(at('Gardien').y > at('Défenseur central droit').y && at('Défenseur central droit').y > at('Milieu droit').y && at('Milieu droit').y > at('Milieu offensif').y && at('Milieu offensif').y > at('Avant-centre').y);
+  for (const a of lay.players) for (const b of lay.players) if (a !== b) assert.ok(Math.abs(a.x - b.x) >= 18 || Math.abs(a.y - b.y) >= 12, `${a.fine} et ${b.fine} se chevauchent`);
+  // Poste inconnu : le joueur est rangé selon sa ligne (D, M, A), jamais perdu
+  const odd = tactics.layout([{ fine: 'Gardien' }, { fine: null, pos: 'D' }, { fine: 'Poste exotique', pos: 'A' }]);
+  assert.equal(odd.players.length, 3);
+  assert.equal(odd.formation, '1-1');
+});
+
+test('palette tactique d\'un club : dernier onze, onze type, systèmes utilisés', async () => {
+  const A = client();
+  assert.equal((await client()('GET', `/l1/teams/${OM}/board`)).status, 401);
+  assert.equal((await A('POST', '/auth/login', { username: 'Alice', password: 'secret1' })).status, 200);
+  const b = (await A('GET', `/l1/teams/${OM}/board`)).body;
+  assert.equal(b.n, 1);
+  assert.deepEqual(b.formations, [{ f: '4-2-3-1', n: 1 }]);
+  assert.deepEqual({ matchId: b.last.matchId, home: b.last.home, gf: b.last.gf, ga: b.last.ga, oppId: b.last.oppId }, { matchId: MATCH.id, home: false, gf: 2, ga: 1, oppId: OL });
+  assert.equal(b.last.players.length, 11);
+  const gk = b.last.players.find((p) => p.role === 'Gardien');
+  assert.deepEqual({ name: gk.name, full: gk.full, num: gk.num, x: gk.x, y: gk.y }, { name: 'Lange', full: 'Jeffrey de Lange', num: '1', x: 50, y: 91 });
+  assert.equal(b.last.players.find((p) => p.full === 'Amine Gouiri').role, 'Avant-centre');
+  assert.equal(b.typical.formation, '4-2-3-1');
+  assert.equal(b.typical.players.length, 11);
+  assert.equal(new Set(b.typical.players.map((p) => p.id)).size, 11, 'un joueur n\'occupe qu\'un poste');
+  assert.ok(b.typical.players.every((p) => !p.left), 'le onze type ne garde que des joueurs encore au club');
+  // Club sans feuille de match : palette vide, pas d'erreur ; club inconnu : 404
+  const quiet = get('SELECT id FROM teams WHERE id NOT IN (SELECT DISTINCT team_id FROM player_matches) LIMIT 1').id;
+  const none = (await A('GET', `/l1/teams/${quiet}/board`)).body;
+  assert.deepEqual({ n: none.n, last: none.last, typical: none.typical }, { n: 0, last: null, typical: null });
+  assert.equal((await A('GET', '/l1/teams/99999/board')).status, 404);
+});

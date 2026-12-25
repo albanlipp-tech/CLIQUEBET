@@ -54,7 +54,7 @@ function analyse(m, pv, pred) {
     m.started ? null : matchAbsences(m.homeId, m.awayId), // Infirmerie et absents des deux équipes (public/js/players.js)
     pv.h2h.games.length ? [h('div.sect', h('h2', 'Confrontations récentes')), h('div.card', h('div.small.muted', `${pv.h2h.summary.home} victoire(s) ${tname(m.homeId)} · ${pv.h2h.summary.draw} nul(s) · ${pv.h2h.summary.away} victoire(s) ${tname(m.awayId)}`),
       pv.h2h.games.map((g) => h('div.row.between.small', { style: { padding: '6px 0', borderTop: '1px solid var(--line)', marginTop: '6px' } }, h('span.muted', new Date(g.date).getFullYear()), h('span', `${tname(g.homeIsHome ? m.homeId : m.awayId)} ${g.hs}-${g.as} ${tname(g.homeIsHome ? m.awayId : m.homeId)}`))))] : null, // g.homeIsHome : l'équipe qui reçoit aujourd'hui recevait aussi ce jour-là
-    h('button.btn.block.ghost.mt', { onclick: () => { try { sessionStorage.setItem('cb_coach', JSON.stringify({ matchId: m.id, matchday: m.matchday, q: `Analyse ${tname(m.homeId)} – ${tname(m.awayId)} : quel prono me conseilles-tu, et où poser mon bonus ×2 ?` })); } catch { /* ignore */ } go('#/coach'); } }, icon('spark', 18), 'Demander l\'avis du Coach IA'),
+    h('button.btn.block.ghost.mt', { onclick: () => { try { sessionStorage.setItem('cb_coach', JSON.stringify({ matchId: m.id, matchday: m.matchday, q: `Analyse ${tname(m.homeId)} – ${tname(m.awayId)} : quel prono me conseilles-tu, et où poser mon bonus ×2 ?` })); } catch { /* ignore */ } go('#/coach'); } }, icon('spark', 18), 'Demander l\'avis du Scout IA'),
     h('div.row.gap.mt', h('a.btn.sm.line.grow', { href: `#/equipe/${m.homeId}` }, `Fiche ${S.teams.get(m.homeId).abbr}`), h('a.btn.sm.line.grow', { href: `#/equipe/${m.awayId}` }, `Fiche ${S.teams.get(m.awayId).abbr}`)));
 }
 

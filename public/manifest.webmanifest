@@ -17,6 +17,6 @@
   "shortcuts": [
     { "name": "Prono express", "short_name": "Express", "url": "/#/express", "icons": [{ "src": "/icons/icon-192.png?v=2", "sizes": "192x192" }] },
     { "name": "Classement", "url": "/#/classement", "icons": [{ "src": "/icons/icon-192.png?v=2", "sizes": "192x192" }] },
-    { "name": "Coach IA", "url": "/#/coach", "icons": [{ "src": "/icons/icon-192.png?v=2", "sizes": "192x192" }] }
+    { "name": "Scout", "url": "/#/scout", "icons": [{ "src": "/icons/icon-192.png?v=2", "sizes": "192x192" }] }
   ]
 }
