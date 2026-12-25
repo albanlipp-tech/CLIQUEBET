@@ -16,6 +16,13 @@ export const note = (r, big = false) => h('span.jr-note.' + noteCls(r) + (big ? 
 const ST = { blesse: ['🩹', 'coral'], autre: ['⛔', 'coral'], suspendu: ['🟥', 'coral'], incertain: ['❓', 'amber'], hors: ['🚫', ''], menace: ['🟨', 'amber'] };
 const stIcon = (kind) => (ST[kind] ? ST[kind][0] : '');
 const link = (id) => `#/joueurs/${id}`;
+// Portrait du joueur dans une liste : sa photo (servie par notre domaine) ou, à défaut, ses initiales
+const initials = (name) => String(name || '').split(/[\s-]+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+export const face = (p, size = 36, club = false) => {
+  const ini = () => h('span.jr-ini', { style: { fontSize: `${Math.round(size * 0.36)}px` } }, initials(p.name));
+  const img = p.ph ? h('img', { src: p.ph, alt: '', loading: 'lazy', decoding: 'async', width: size, height: size, onerror: (e) => e.target.replaceWith(ini()) }) : null;
+  return h('span.jr-face', { style: { width: `${size}px`, height: `${size}px` } }, img || ini(), club && p.teamId ? h('span.jr-face-club', badge(p.teamId, Math.round(size * 0.44))) : null);
+};
 
 // --- Annuaire -----------------------------------------------------------------------------------------------------
 const F = { q: '', team: 0, pos: '', sort: 'goals' };
@@ -27,7 +34,7 @@ const metric = (p, sort) => ({
 const rowOf = (p, i, sort) => {
   const [v, unit] = metric(p, sort);
   return h('a.li.jr-row', { href: link(p.id) },
-    i != null ? h('b.num.jr-rk', i + 1) : null, badge(p.teamId, 28),
+    i != null ? h('b.num.jr-rk', i + 1) : null, p.ph ? face(p, 36, true) : h('span.jr-face.bare', { style: { width: '36px', height: '36px' } }, badge(p.teamId, 28)),
     h('div.grow', h('div.jr-name.ellip', p.name, p.st && p.st !== 'hors' && p.st !== 'menace' ? h('span.jr-st', { title: 'Indisponible' }, ' ' + stIcon(p.st)) : null),
       h('div.tiny.muted.ellip', [POS[p.pos], p.age ? `${p.age} ans` : null, p.apps ? `${p.apps} match${p.apps > 1 ? 's' : ''}` : 'pas encore joué', p.gone ? 'hors effectif' : null].filter(Boolean).join(' · '))),
     sort === 'rating' ? note(p.r) : h('div.jr-val', h('b.num', v), unit ? h('span', unit) : null));
@@ -66,7 +73,7 @@ async function directory() {
   const sortSel = h('select.input', { 'aria-label': 'Trier par', onchange: (e) => { F.sort = e.target.value; load(true); } }, SORTS.map(([v, l]) => h('option', { value: v, selected: v === F.sort ? '' : null }, l)));
   const tops = (t) => {
     const card = (title, sort, items, val) => (items.length ? h('button.jr-top', { onclick: () => { F.sort = sort; sortSel.value = sort; load(true); list.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
-      h('div.tiny.muted', title), items.map((p, i) => h('div.row.gap-s', h('b.num', i + 1), badge(p.teamId, 18), h('span.grow.ellip', p.name), h('b.num', val(p))))) : null);
+      h('div.tiny.muted', title), items.map((p, i) => h('div.row.gap-s', h('b.num', i + 1), p.ph ? face(p, 22) : badge(p.teamId, 18), h('span.grow.ellip', p.name), h('b.num', val(p))))) : null);
     const cards = [card('Buteurs', 'goals', t.goals, (p) => p.g), card('Passeurs', 'assists', t.assists, (p) => p.a), card('Meilleures notes', 'rating', t.rating, (p) => dec(p.r, 1)), card('Valeurs', 'value', t.value, (p) => eur(p.value))].filter(Boolean);
     return cards.length ? h('div.jr-tops', cards) : null;
   };
@@ -82,7 +89,8 @@ async function directory() {
       sortSel),
     h('div.mt-s', seg([['', 'Tous'], ['G', 'Gard.'], ['D', 'Déf.'], ['M', 'Milieux'], ['A', 'Att.']], F.pos, (v) => { F.pos = v; node.querySelectorAll('.seg button').forEach((b, i) => b.classList.toggle('on', ['', 'G', 'D', 'M', 'A'][i] === v)); load(true); })),
     info, list, more,
-    h('p.tiny.muted.mt', 'Statistiques calculées par l\'app à partir des feuilles de match de Ligue 1, mises à jour après chaque rencontre. La note Cliquebet est une estimation maison sur 10, pas une note officielle.'));
+    h('p.tiny.muted.mt', 'Statistiques calculées par l\'app à partir des feuilles de match de Ligue 1, mises à jour après chaque rencontre. La note Cliquebet est une estimation maison sur 10, pas une note officielle. ',
+      h('a.jr-a', { href: '#/joueurs/credits' }, 'Crédits photos')));
   await load(true);
   return node;
 }
@@ -138,7 +146,9 @@ async function playerSheet(id, refresh) {
   const d = await api(`/l1/players/${id}`);
   const p = d.player, t = d.totals, gk = p.pos === 'G';
   const head = h('div.card.jr-head',
-    h('div.jr-id', h('div.jr-num', p.num || '–'),
+    h('div.jr-id', p.photo
+      ? h('div.jr-photo', h('img', { src: p.photo.url, alt: `Portrait de ${p.name}`, width: 92, height: 112, decoding: 'async', onerror: (e) => e.target.parentNode.replaceWith(h('div.jr-num', p.num || '–')) }), p.num ? h('span.jr-photo-num', p.num) : null)
+      : h('div.jr-num', p.num || '–'),
       h('div.grow', h('h2', p.name), h('div.muted.small', p.posLabel),
         p.teamId ? h('a.row.gap-s.mt-s.jr-club', { href: `#/equipe/${p.teamId}` }, badge(p.teamId, 22), h('span', tname(p.teamId)), p.gone ? h('span.chip', 'plus dans l\'effectif') : null) : null)),
     h('div.row.gap-s.wrap.mt', [
@@ -148,7 +158,9 @@ async function playerSheet(id, refresh) {
       p.nation ? h('span.chip', `${flag(p.nationCode)} ${p.nation}`.trim()) : null,
       p.regular ? h('span.chip.volt', 'Titulaire habituel') : null,
     ]),
-    p.born ? h('div.tiny.muted.mt-s', `Né le ${dfull(p.born)}${p.birthPlace ? ` à ${p.birthPlace}` : ''}`) : null);
+    p.born ? h('div.tiny.muted.mt-s', `Né le ${dfull(p.born)}${p.birthPlace ? ` à ${p.birthPlace}` : ''}`) : null,
+    p.photo ? photoCredit(p.photo) : null,
+    S.me.isAdmin ? h('button.btn.sm.line.mt-s', { onclick: () => photoSheet(p, refresh) }, p.photo ? 'Changer la photo' : 'Ajouter une photo') : null);
   const delta = p.value && p.valuePrev && p.value !== p.valuePrev ? p.value - p.valuePrev : 0;
   const value = h('div.card.jr-value',
     h('div.row.between', h('div', h('div.tiny.muted', 'Valeur marchande'), h('b.num.jr-eur', p.value ? eur(p.value) : 'Non renseignée')),
@@ -205,6 +217,57 @@ async function playerSheet(id, refresh) {
 }
 
 // --- Administration (valeurs, statuts, import) --------------------------------------------------------------------
+// Mention obligatoire des licences libres : auteur, licence, lien vers la page d'origine
+function photoCredit(ph) {
+  const ext = (href, label) => h('a.jr-a', { href, target: '_blank', rel: 'noopener noreferrer' }, label);
+  if (ph.source !== 'Wikimedia Commons') return h('div.tiny.muted.mt-s', `Photo : ${ph.source === 'ESPN' ? 'ESPN' : 'choisie par l\'administrateur de l\'app'}`);
+  return h('div.tiny.muted.mt-s', 'Photo : ', ph.author || 'auteur inconnu', ' · ', ph.licenseUrl ? ext(ph.licenseUrl, ph.license) : ph.license, ' · ', ph.page ? ext(ph.page, 'Wikimedia Commons') : 'Wikimedia Commons');
+}
+// Réduit l'image dans le navigateur (aucune métadonnée ne part) : une grande pour la fiche, une petite pour les listes
+async function shrink(file, max) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file));
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.84);
+}
+function photoSheet(p, refresh) {
+  sheet(`Photo de ${p.name}`, (close) => {
+    const done = (msg) => { close(); toast(msg, 'ok'); refresh(); };
+    const file = h('input', { type: 'file', accept: 'image/*', hidden: true, 'aria-label': 'Choisir une photo du joueur', onchange: async () => {
+      const f = file.files && file.files[0];
+      file.value = '';
+      if (!f) return;
+      try {
+        await api(`/admin/l1/players/${p.id}/photo`, { method: 'PUT', body: { photo: await shrink(f, 480), small: await shrink(f, 160) } });
+        done('Photo enregistrée');
+      } catch (err) { if (err && err.status !== undefined) fail(err); else toast('Cette image ne peut pas être lue. Essaie une photo JPEG ou PNG.'); }
+    } });
+    return [
+      h('p.small.muted', 'N\'envoie qu\'une photo que tu as le droit d\'utiliser : la tienne, une photo sous licence libre ou fournie par le club. Les photos d\'agences et de sites officiels sont protégées.'),
+      file,
+      h('button.btn.block.mt', { onclick: () => file.click() }, p.photo ? 'Choisir une autre photo' : 'Choisir une photo'),
+      p.photo ? h('button.btn.block.line.mt-s', { onclick: async () => { try { await api(`/admin/l1/players/${p.id}/photo`, { method: 'DELETE' }); done('Photo retirée'); } catch (e) { fail(e); } } }, 'Retirer la photo') : null,
+      h('button.btn.block.ghost.mt-s', { onclick: async (e) => {
+        e.target.disabled = true;
+        try { const r = await api(`/admin/l1/players/${p.id}/photo/search`, { method: 'POST' }); if (r.photo) done('Photo libre trouvée'); else toast('Aucune photo libre trouvée pour ce joueur.'); } catch (err) { fail(err); }
+        e.target.disabled = false;
+      } }, 'Chercher une photo libre'),
+    ];
+  });
+}
+async function creditsPage() {
+  const d = await api('/l1/photo-credits');
+  const ext = (href, label) => (href ? h('a.jr-a', { href, target: '_blank', rel: 'noopener noreferrer' }, label) : label);
+  return h('div',
+    top('Crédits photos', { back: true }),
+    h('p.small.muted', 'Les portraits des joueurs viennent de Wikimedia Commons : des photos sous licence libre, que l\'app affiche réduites et recadrées, avec le nom de leur auteur. Un joueur sans photo libre garde ses initiales.'),
+    d.items.length ? h('div.list.mt', d.items.map((x) => h('div.li.jr-row',
+      h('a', { href: link(x.id), 'aria-label': x.name }, face(x, 34)),
+      h('div.grow', h('a.jr-name.ellip', { href: link(x.id), style: { color: 'inherit', display: 'block' } }, x.name),
+        h('div.tiny.muted', x.source === 'Wikimedia Commons' ? [x.author || 'auteur inconnu', ' · ', ext(x.licenseUrl, x.license || 'licence libre'), ' · ', ext(x.page, 'source')] : (x.source === 'ESPN' ? 'ESPN' : 'Choisie par l\'administrateur'))))))
+      : empty('📷', 'Pas encore de photo', d.on ? 'Elles arrivent au fil des synchronisations.' : 'Les photos de joueurs sont désactivées sur ce serveur.'));
+}
 function editSheet(d, refresh) {
   const p = d.player, st = d.status && !d.status.est && d.status.source === 'Saisie manuelle' ? d.status : null;
   sheet(`${p.name} — admin`, (close) => {
@@ -236,13 +299,15 @@ async function adminSheet() {
     const out = h('p.small.muted');
     const act = (label, what) => h('button.btn.sm.line.grow', { onclick: async (e) => {
       e.target.disabled = true;
-      try { const r = await api('/admin/l1/refresh', { method: 'POST', body: { what } }); toast(what === 'rosters' ? `${r.players} joueurs dans ${r.clubs} effectifs` : `${r.matches} matchs rattrapés, ${r.left} restants`); } catch (err) { fail(err); }
+      try { const r = await api('/admin/l1/refresh', { method: 'POST', body: { what } }); toast(what === 'rosters' ? `${r.players} joueurs dans ${r.clubs} effectifs` : what === 'photos' ? `${r.found} photo${r.found > 1 ? 's' : ''} trouvée${r.found > 1 ? 's' : ''} (${r.checked} joueurs cherchés)` : `${r.matches} matchs rattrapés, ${r.left} restants`); } catch (err) { fail(err); }
       e.target.disabled = false;
     } }, label);
     return [
       h('div.tiles', tile(o.players, 'joueurs'), tile(o.lines, 'lignes de match'), tile(o.valued, 'valeurs')),
       h('p.tiny.muted.mt-s', `${o.matches} matchs avec feuille · ${o.pending} en retard · ${o.statuses} statuts · fournisseur de valeurs : ${o.provider || 'désactivé (saisie et import manuels)'}`),
       h('div.row.gap.mt', act('Recharger les effectifs', 'rosters'), act('Rattraper les matchs', 'backfill')),
+      h('p.tiny.muted.mt', o.photosOn ? `${o.photos} joueur${o.photos > 1 ? 's' : ''} avec photo (Wikimedia Commons, licences libres). La recherche avance toute seule, un club à la fois.` : 'Photos de joueurs désactivées (PLAYER_PHOTOS=off).'),
+      o.photosOn ? h('div.row.gap.mt-s', act('Chercher les photos manquantes', 'photos')) : null,
       h('div.mt', field('Importer des valeurs marchandes', ta, 'Une ligne par joueur : nom;club;valeur. Un nom ambigu ou inconnu est laissé de côté, jamais deviné.')),
       out,
       h('button.btn.block', { onclick: async () => {
@@ -257,6 +322,7 @@ async function adminSheet() {
 }
 
 export async function playersPage({ args, refresh }) {
+  if (args[0] === 'credits') return creditsPage();
   return args[0] && Number(args[0]) ? playerSheet(Number(args[0]), refresh) : directory();
 }
 
@@ -293,7 +359,7 @@ export const matchAbsences = (homeId, awayId) => later(async () => {
 export const squadList = (teamId) => later(async () => {
   const s = await api(`/l1/teams/${teamId}/squad`);
   if (!s.count) return null;
-  const row = (p) => h('a.li.jr-row', { href: link(p.id) }, h('b.num.jr-rk', p.num || '–'),
+  const row = (p) => h('a.li.jr-row', { href: link(p.id) }, h('b.num.jr-rk', p.num || '–'), face(p, 34),
     h('div.grow', h('div.jr-name.ellip', p.name, p.status && p.status.kind !== 'hors' ? h('span.jr-st', { title: p.status.label }, ' ' + stIcon(p.status.kind)) : null),
       h('div.tiny.muted.ellip', [p.age ? `${p.age} ans` : null, p.apps ? `${p.apps} m · ${p.min} min` : 'pas encore joué', p.pos === 'G' ? (p.apps ? `${p.sv} arrêts` : null) : (p.g || p.a ? `${p.g} b · ${p.a} pd` : null), p.value ? eur(p.value) : null].filter(Boolean).join(' · '))),
     p.apps ? note(p.r) : null);

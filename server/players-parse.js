@@ -84,6 +84,7 @@ function rosterPlayers(json) {
       weight: a.weight ? int(Number(a.weight) * 0.45359237) : null, // livres -> kg
       nation: nat.name, nationCode: nat.code,
       status: st,
+      photo: a.headshot && /^https:\/\/a\.espncdn\.com\/i\/headshots\/soccer\/players\/full\/\d+\.png$/.test(a.headshot.href || '') ? a.headshot.href : null,
       injury: inj ? String(inj.type && inj.type.description ? inj.type.description : inj.status || inj.shortComment || 'Blessé').slice(0, 80) : null,
     });
   }

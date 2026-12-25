@@ -61,6 +61,8 @@ app.use(express.static(PUBLIC, {
 }));
 // Écussons des clubs (enregistrés dans le dossier de données)
 app.use('/logos', express.static(logos.DIR, { maxAge: '30d', immutable: true, index: false }), (req, res) => res.status(404).end());
+// Photos des joueurs de Ligue 1 (enregistrées dans le dossier de données) : jamais interprétées autrement que comme une image
+app.use('/player-photos', express.static(require('./player-photos').DIR, { maxAge: '30d', immutable: true, index: false, setHeaders: (res, file) => res.set({ 'Content-Type': /\.png$/.test(file) ? 'image/png' : 'image/jpeg', 'Content-Security-Policy': "default-src 'none'", 'X-Content-Type-Options': 'nosniff' }) }), (req, res) => res.status(404).end());
 // Photos de profil : adresse à jeton, donc mise en cache longue ; jamais interprétées autrement que comme une image
 app.use('/avatars', express.static(require('./photos').DIR, { maxAge: '365d', immutable: true, index: false, setHeaders: (res) => res.set({ 'Content-Type': 'image/jpeg', 'Content-Security-Policy': "default-src 'none'" }) }), (req, res) => res.status(404).end());
 // La page de l'app. Les balises d'aperçu (WhatsApp, iMessage, réseaux) sont écrites ici :

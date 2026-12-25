@@ -6,6 +6,7 @@
 //     --limit N            nombre de matchs à traiter (défaut : tous ceux en retard)
 //     --delay MS           pause entre deux requêtes (défaut 300 ms, soit environ 3 requêtes par seconde)
 //     --cache DOSSIER      garde les réponses brutes du fournisseur dans ce dossier et les relit au lieu de retélécharger
+//     --photos             cherche les photos des joueurs qui n'en ont pas (Wikimedia Commons, puis le flux)
 //     --values DOSSIER     importe des pages « effectif » et « absences » déjà enregistrées (squad-<club>.html, abs-<club>.html)
 //
 // Travaille sur la base désignée par DATA_DIR ou DB_FILE, comme le serveur. Sans risque à relancer : tout est mis à jour en place.
@@ -70,6 +71,10 @@ async function viaCache(name, fetcher) {
       } else console.log(`absences ${t.name} : page absente ou refusée`);
     }
     console.log(`→ ${matched} joueurs rapprochés, ${valued} valeurs, ${missing.length} non rapprochés ; ${abs} indisponibles, ${risks} sous la menace`);
+  }
+  if (arg('photos')) {
+    const r = await require('../server/player-photos').refreshAll({ log: (s) => console.log('photos ·', s) });
+    console.log(`→ ${r.found} photos trouvées pour ${r.checked} joueurs cherchés dans ${r.clubs} clubs, ${r.errors} erreurs`);
   }
   console.log(JSON.stringify(players.overview()));
 })().catch((e) => { console.error(e); process.exit(1); });

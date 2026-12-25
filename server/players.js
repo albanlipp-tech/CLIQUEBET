@@ -6,6 +6,7 @@ const { db, get, all, run, tx } = require('./db');
 const { now } = require('./time');
 const P = require('./players-parse');
 const tm = require('./provider-transfermarkt');
+const photos = require('./player-photos');
 const { HttpError } = require('./game');
 
 const fail = (status, msg) => { throw new HttpError(status, msg); };
@@ -161,6 +162,7 @@ function applyRoster(teamId, list, at = isoNow()) {
         teamId, p.name, p.short, P.norm(p.name), p.pos, p.num, p.born, p.birthPlace, p.height, p.weight, p.nation, p.nationCode, p.status, p.injury, at, cur.id);
       }
     }
+    for (const p of list) if (p.photo) { const row = get('SELECT id FROM players WHERE ext_id = ?', p.ext); if (row) photos.hint(row.id, p.photo); }
     run(`UPDATE players SET in_roster = 0 WHERE team_id = ? AND gone = 0 AND ext_id NOT IN (${list.map(() => '?').join(',')})`, teamId, ...list.map((p) => p.ext));
     gone = markGone(teamId, at);
     run(`INSERT INTO player_team_sync(team_id, roster_at) VALUES(?, ?) ON CONFLICT(team_id) DO UPDATE SET roster_at = excluded.roster_at`, teamId, at);
@@ -441,7 +443,8 @@ function snapshot() {
   const teams = new Map(all('SELECT id, name, abbr FROM teams').map((x) => [x.id, x]));
   const matches = new Map(all(`SELECT m.id, m.matchday, m.kickoff, m.home_id, m.away_id, m.status, m.home_score, m.away_score, s.final FROM matches m JOIN player_sync s ON s.match_id = m.id WHERE s.n > 0`).map((m) => [m.id, m]));
   const players = new Map();
-  for (const p of all('SELECT * FROM players')) players.set(p.id, { ...p, lines: [], age: ageOf(p.born, t) });
+  const faces = photos.map();
+  for (const p of all('SELECT * FROM players')) players.set(p.id, { ...p, lines: [], age: ageOf(p.born, t), photo: faces.get(p.id) || null });
   for (const l of all('SELECT * FROM player_matches')) {
     const p = players.get(l.player_id), m = matches.get(l.match_id);
     if (!p || !m) continue;
@@ -542,7 +545,7 @@ function statusOf(p) {
 const brief = (p) => ({
   id: p.id, name: p.name, teamId: p.team_id, pos: p.pos, num: p.num, age: p.age, gone: p.gone ? 1 : undefined,
   apps: p.agg.apps, starts: p.agg.starts, min: p.agg.minutes, g: p.agg.goals, a: p.agg.assists, sh: p.agg.shots, sv: p.agg.saves, yc: p.agg.yc, rc: p.agg.rc,
-  r: p.eligible ? p.d.rating : null, value: p.market_value, st: p.status ? p.status.kind : undefined,
+  r: p.eligible ? p.d.rating : null, value: p.market_value, st: p.status ? p.status.kind : undefined, ph: p.photo ? p.photo.small : undefined,
 });
 const SORTS = {
   goals: (p) => [p.agg.goals, p.agg.assists, -p.agg.minutes], assists: (p) => [p.agg.assists, p.agg.goals, -p.agg.minutes], ga: (p) => [p.agg.goals + p.agg.assists, p.agg.goals, -p.agg.minutes],
@@ -679,6 +682,7 @@ function sheet(id) {
         id: p.id, name: p.name, teamId: p.team_id, pos: p.pos, posName: POS[p.pos], posLabel: p.posLabel, num: p.num, born: p.born, age: p.age, birthPlace: p.birth_place,
         height: p.height, weight: p.weight, nation: p.nation, nationCode: p.nation_code, gone: !!p.gone, regular: p.regular,
         value: p.market_value, valuePrev: p.market_prev, valueAt: p.market_value_at, valueSource: p.market_source, valueUrl: p.market_url,
+        photo: p.photo,
       },
       status: p.status, threat: p.st.yellow && !p.st.yellow.suspended ? p.st.yellow.count : null,
       threshold: S.threshold, eligible: p.eligible, teamPlayed: p.teamPlayed, poolSize: (S.dist[p.pos] && S.dist[p.pos].rating ? S.dist[p.pos].rating.vals.length : 0), posPlural: POS_PL[p.pos],
@@ -807,6 +811,7 @@ async function tick() {
   if (get('SELECT 1 AS x FROM players LIMIT 1')) {
     try { await backfill({ limit: 3, delayMs: 300 }); } catch (e) { console.warn('[joueurs] rattrapage', e.message); }
   }
+  try { await photos.tick(); } catch (e) { console.warn('[photos]', e.message); }
   if (tm.enabled()) {
     const a = teams.find((x) => tm.CLUBS[x.ext_id] && tm.CLUBS[x.ext_id].tm && older(x.absences_at, DAY));
     const v = a ? null : teams.find((x) => tm.CLUBS[x.ext_id] && tm.CLUBS[x.ext_id].tm && older(x.values_at, 7 * DAY));
@@ -822,7 +827,7 @@ function overview() {
     players: c('SELECT COUNT(*) AS c FROM players WHERE gone = 0'), gone: c('SELECT COUNT(*) AS c FROM players WHERE gone = 1'),
     lines: c('SELECT COUNT(*) AS c FROM player_matches'), matches: c('SELECT COUNT(*) AS c FROM player_sync WHERE n > 0'), pending: pendingMatches(1000).length,
     valued: c('SELECT COUNT(*) AS c FROM players WHERE market_value IS NOT NULL AND gone = 0'), statuses: c('SELECT COUNT(*) AS c FROM player_status'),
-    provider: tm.enabled() ? tm.NAME : null,
+    provider: tm.enabled() ? tm.NAME : null, photos: photos.count(), photosOn: photos.ON,
     lastRoster: (get('SELECT MAX(roster_at) AS t FROM player_team_sync') || {}).t || null, lastValues: (get('SELECT MAX(values_at) AS t FROM player_team_sync') || {}).t || null,
   };
 }
@@ -838,14 +843,20 @@ function mount(router, admin, h) {
   router.get('/l1/players/:id', h((req) => sheet(int(req.params.id)) || fail(404, 'Joueur introuvable.')));
   router.get('/l1/teams/:id/squad', h((req) => squad(int(req.params.id)) || fail(404, 'Équipe introuvable.')));
   router.get('/l1/teams/:id/status', h((req) => teamStatus(int(req.params.id)) || fail(404, 'Équipe introuvable.')));
+  router.get('/l1/photo-credits', h(() => ({ on: photos.ON, items: photos.credits() })));
   router.get('/l1/match/:id/players', h((req) => matchPlayers(int(req.params.id))));
   admin.get('/l1/overview', h(() => overview()));
   admin.put('/l1/players/:id/value', h((req) => { const b = req.body || {}; return setValue(int(req.params.id), b.value === '' ? null : b.value, { date: b.date || today(), source: String(b.source || MANUAL).slice(0, 40), url: /^https:\/\//.test(b.url || '') ? String(b.url).slice(0, 200) : null }); }));
+  const said = (fn) => { try { return fn(); } catch (e) { if (e.status === 400 || e.status === 404) fail(e.status, e.message); throw e; } };
+  admin.put('/l1/players/:id/photo', h((req) => said(() => photos.saveManual(int(req.params.id), (req.body || {}).photo, (req.body || {}).small))));
+  admin.delete('/l1/players/:id/photo', h((req) => photos.remove(int(req.params.id))));
+  admin.post('/l1/players/:id/photo/search', h(async (req) => { const p = get('SELECT team_id FROM players WHERE id = ?', int(req.params.id)); if (!p) fail(404, 'Joueur introuvable.'); photos.unblock(int(req.params.id)); const r = p.team_id ? await photos.refreshTeam(p.team_id) : { found: 0 }; return { found: r.found, photo: photos.map().get(int(req.params.id)) || null }; }));
   admin.put('/l1/players/:id/status', h((req) => setStatus(int(req.params.id), req.body || {})));
   admin.post('/l1/values/import', h((req) => { const b = req.body || {}; return importValues(Array.isArray(b.items) ? b.items : String(b.text || '').slice(0, 200000), { date: b.date || today(), source: String(b.source || MANUAL).slice(0, 40) }); }));
   admin.post('/l1/refresh', h(async (req) => {
     const what = String((req.body || {}).what || 'rosters');
     if (what === 'backfill') return backfill({ limit: 20, delayMs: 300 });
+    if (what === 'photos') return photos.refreshAll({ max: 20 });
     if (what !== 'rosters') fail(400, 'Action inconnue.');
     const out = { clubs: 0, players: 0, errors: 0 };
     for (const t of activeTeams()) {
@@ -857,6 +868,7 @@ function mount(router, admin, h) {
 }
 
 module.exports = {
+  touch: bump,
   mount, tick, backfill, pendingMatches, applyRoster, recordMatch, applyValues, applyAbsences, importValues, setValue, setStatus,
   directory, sheet, squad, teamStatus, matchPlayers, coachLines, overview, snapshot, yellowWatch, refreshRoster, refreshValues, refreshAbsences, activeTeams,
   METRICS, BY_POS, MANUAL,

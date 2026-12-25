@@ -376,6 +376,15 @@ button.li { width: 100%; border: 0; background: none; color: inherit; font: inhe
 .jr-head h2 { font-size: 24px; line-height: 1.1; overflow-wrap: anywhere; } .jr-id { display: flex; gap: 14px; align-items: center; }
 .jr-num { flex: none; width: 64px; height: 64px; border-radius: 8px; display: grid; place-items: center; background: color-mix(in srgb, var(--volt) 14%, var(--s2)); color: var(--volt); font: 900 extra-condensed 34px/1 var(--disp); font-variant-numeric: tabular-nums; }
 .jr-club { color: var(--tx); font-size: 14px; font-weight: 600; flex-wrap: wrap; }
+/* Joueurs : portraits (photo servie par notre domaine, ou initiales) */
+.jr-face { position: relative; flex: none; display: inline-grid; place-items: center; border-radius: 50%; background: var(--s3); }
+.jr-face > img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 18%; display: block; background: var(--s2); }
+.jr-face.bare { background: none; }
+.jr-ini { font: 700 13px/1 var(--mono); color: var(--mu); letter-spacing: .02em; }
+.jr-face-club { position: absolute; right: -4px; bottom: -3px; display: grid; place-items: center; padding: 1.5px; border-radius: 50%; background: var(--s1); line-height: 0; }
+.jr-photo { position: relative; flex: none; width: 92px; height: 112px; border-radius: var(--r); overflow: hidden; background: var(--s2); border: 1px solid var(--line); }
+.jr-photo > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 16%; display: block; }
+.jr-photo-num { position: absolute; left: 6px; bottom: 6px; min-width: 26px; padding: 3px 6px; border-radius: 4px; text-align: center; background: var(--volt); color: var(--volt-ink); font: 900 extra-condensed 18px/1 var(--disp); font-variant-numeric: tabular-nums; }
 .jr-status { margin-top: 10px; padding: 12px 14px; border-radius: var(--r); background: var(--s2); border: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
 .jr-status.coral { background: color-mix(in srgb, var(--coral) 12%, var(--s1)); border-color: color-mix(in srgb, var(--coral) 40%, transparent); }
 .jr-status.amber { background: color-mix(in srgb, var(--amber) 11%, var(--s1)); border-color: color-mix(in srgb, var(--amber) 40%, transparent); }

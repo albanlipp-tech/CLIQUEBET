@@ -28,7 +28,7 @@ Application web installable (PWA) : elle s'ouvre dans le navigateur et s'ajoute 
 - **Synchro télé anti-spoiler** : tu indiques la minute et la seconde de ta télé, l'app retarde score, fil et notifications pour toi seul (jusqu'à 15 min).
 - **Statut et médailles** : 24 médailles à paliers (bronze, argent, or, platine) et 6 statuts, de Recrue à Légende de la clique.
 - **Ma journée en chiffres** : titre du week-end, stats détaillées et carte à partager en story après chaque journée.
-- **Joueurs de Ligue 1** : annuaire, fiche « scout » qui évolue match après match, état de forme des équipes (blessés, suspendus, absents).
+- **Joueurs de Ligue 1** : annuaire, fiche « scout » qui évolue match après match, état de forme des équipes (blessés, suspendus, absents), portraits des joueurs sous licence libre avec crédit de l'auteur.
 - **Photo de profil**, visible uniquement par ta clique.
 
 ## Lancer en local
@@ -109,6 +109,7 @@ L'image est construite et publiée par GitHub à chaque mise à jour de la branc
 | `TRUST_PROXY` | `1` derrière un répartiteur ou un proxy HTTPS (Render, Fly, Caddy) pour lire la vraie adresse du visiteur |
 | `WEATHER` | `off` coupe la météo ; `open-meteo` ou `met-no` force un service (par défaut : Open-Meteo, puis MET Norway en secours) |
 | `TEAM_LOGOS`, `TV_LOGOS` | `off` remplace les écussons des clubs ou les logos des diffuseurs par des pastilles et du texte |
+| `PLAYER_PHOTOS` | Photos des joueurs : `wikimedia` (par défaut, photos sous licence libre de Wikimedia Commons), `all` (ajoute les portraits du flux de données, non libres), `off` (aucune photo) |
 | `MARKET_VALUES` | `transfermarkt` active les valeurs marchandes et les blessures depuis Transfermarkt (**coupé par défaut**, voir Données) |
 | `DETAILS`, `HIGHLIGHTS`, `SYNC`, `PUSH` | `off` coupe respectivement le détail des matchs, les résumés vidéo, la synchronisation des scores, les notifications |
 
@@ -141,6 +142,7 @@ Calendrier, scores, événements de match, compositions et cotes viennent du flu
 - la **météo** vient d'Open-Meteo (secours : MET Norway). Seules les coordonnées du stade sont envoyées. Les prévisions n'existent qu'à partir d'une quinzaine de jours avant le match ;
 - la **synchro télé** s'appuie sur l'horodatage des événements du flux : la précision est de l'ordre de quelques secondes. Le classement en direct n'est pas retardé, et les notifications retardées en attente sont perdues si le serveur redémarre pendant un match ;
 - les **valeurs marchandes** et l'**infirmerie** peuvent venir de Transfermarkt, dont les conditions d'utilisation n'autorisent pas la collecte automatisée : la source est coupée par défaut. À défaut, l'admin saisit blessés et suspendus à la main, et l'app déduit les suspensions probables des cartons ;
+- les **photos des joueurs** viennent de Wikimedia Commons : des photos sous licence libre (CC BY, CC BY-SA, CC0…), téléchargées une fois puis servies depuis ton serveur. Un joueur est reconnu par sa date de naissance **et** son nom ; dans le doute, il garde ses initiales. L'auteur et la licence s'affichent sur la fiche du joueur et sur la page « Crédits photos » (c'est une obligation de ces licences). Tous les joueurs n'ont pas de photo libre : l'admin peut en ajouter une à la main, à condition d'en avoir le droit — les photos d'agences et des sites officiels sont protégées ;
 - les **écussons des clubs**, les **logos des diffuseurs** et les références de culture club sont la propriété de leurs titulaires : sans souci pour un jeu privé entre amis, mais un lancement public ou commercial demande leur accord (ou `TEAM_LOGOS=off`, `TV_LOGOS=off` et le mode supporter coupé) ;
 - le **parler local** de chaque club a été rédigé avec soin mais gagnerait à être relu par de vrais supporters ;
 - ce flux n'a pas de contrat de service : pour un lancement à grande échelle, prévois un fournisseur de données sous licence (le code d'accès est isolé dans `server/provider-espn.js`).
