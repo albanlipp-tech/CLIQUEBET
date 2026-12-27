@@ -85,7 +85,7 @@ export function dayStatsBlock(st, r) {
   return [h('div.sect', h('h2', 'Ma journée en chiffres'), st.rank && st.players ? h('span.small.muted', `${nth(st.rank)} sur ${num(st.players)}`) : null),
     st.title ? h('div.persona', h('div.grow', h('div.small.muted', 'Ton titre de la journée'), h('h2', st.title.name), h('div.small.muted', st.title.why))) : null,
     h('div.tiles.mt-s', tiles_),
-    b ? h('a.card.row.gap-s.mt-s', { href: `#/match/${st.matchday}/${b.matchId}/clique` }, badge(b.homeId, 24), badge(b.awayId, 24), h('div.grow', h('div.small', `Ton meilleur coup : ${S.teams.get(b.homeId).abbr} ${b.score} ${S.teams.get(b.awayId).abbr}`), h('div.tiny.muted', `prono ${b.home}–${b.away}${b.doubled ? ', doublé' : ''}${b.daring ? ', prime d\'audace' : ''}${b.wild ? ', score fou' : ''}`)), h('b', { style: { color: 'var(--volt)' } }, pts(b.pts))) : null,
+    b ? h('a.card.row.gap-s.mt-s', { href: `#/match/${st.matchday}/${b.matchId}/clique` }, badge(b.homeId, 24), badge(b.awayId, 24), h('div.grow', h('div.small', `Ton meilleur coup : ${S.teams.get(b.homeId).abbr} ${b.score} ${S.teams.get(b.awayId).abbr}`), h('div.tiny.muted', `prono ${b.home}–${b.away}${b.doubled ? ', doublé' : ''}${b.daring ? ', prime d\'audace' : ''}${b.wild ? ', score fou' : ''}`)), h('b', { style: { color: 'var(--volt-t)' } }, pts(b.pts))) : null,
     h('button.btn.block.mt', { onclick: () => shareDayStats(st, r).catch(fail) }, icon('share', 18), 'Partager mes stats de la journée')];
 }
 

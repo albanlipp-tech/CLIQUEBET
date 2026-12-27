@@ -71,7 +71,7 @@ export function boardBlock(teamId, { title = false } = {}) {
       ? h('a.small.muted', { href: `#/match/${last.matchday}/${last.matchId}/direct` }, `J${last.matchday} ${last.home ? 'contre' : 'à'} ${tname(last.oppId)} (${last.gf}-${last.ga}) · voir le match`)
       : h('span.small.muted', `Système joué ${usage ? usage.n : 1} fois sur ${d.n}${b.absent ? ` · ${b.absent} absent${b.absent > 1 ? 's' : ''} en ce moment` : ''}`);
     box.replaceChildren(
-      title ? h('div.row.gap-s.board-club', badge(d.teamId, 26), h('b.grow.ellip', tname(d.teamId)), h('a.small', { href: `#/equipe/${d.teamId}`, style: { color: 'var(--volt)', fontWeight: 600 } }, 'Fiche du club')) : null,
+      title ? h('div.row.gap-s.board-club', badge(d.teamId, 26), h('b.grow.ellip', tname(d.teamId)), h('a.small', { href: `#/equipe/${d.teamId}`, style: { color: 'var(--volt-t)', fontWeight: 600 } }, 'Fiche du club')) : null,
       seg([['last', 'Dernier onze'], ['typical', 'Onze type']], mode, (v) => { mode = view.mode = v; paint(); }),
       h('div.row.between.gap.board-head', h('b.board-sys', b.formation), caption),
       field,

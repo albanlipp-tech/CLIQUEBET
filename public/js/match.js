@@ -1,5 +1,5 @@
 // Fiche de match : analyse pour décider, direct, compos, pronos de la clique.
-import { plain, glyph, weatherChip, tvLogo, S, api, h, icon, toast, fail, sheet, badge, avatar, seg, empty, hhmm, dayLabel, setServerTime, pct, nth, RES, leagueQ, leagueMembers, bar2, tile, go } from './lib.js';
+import { matchColors, plain, glyph, weatherChip, tvLogo, S, api, h, icon, toast, fail, sheet, badge, avatar, seg, empty, hhmm, dayLabel, setServerTime, pct, nth, RES, leagueQ, leagueMembers, bar2, tile, go } from './lib.js';
 import { top } from './app.js';
 import { playerName, matchAbsences } from './players.js';
 import { entry, scoreInputs, chancesBlock, jokerRow, sc, oddsRow, pointsChip } from './pronos.js';
@@ -169,7 +169,7 @@ function myLive(m, data, refresh) {
   const j = data.jokers || {};
   const canCoach = m.halftime && j.halftimeMax > 0 && !j.halftimeUsed;
   return h('div.card.livecard',
-    h('div.row.gap-s.wrap', h('span.tiny.muted', 'Ton prono'), h('span.pick', h('b', sc(me.home, me.away)), me.bonus ? h('span', { style: { color: 'var(--volt)' } }, '×2') : null, me.malus ? ' piège' : null),
+    h('div.row.gap-s.wrap', h('span.tiny.muted', 'Ton prono'), h('span.pick', h('b', sc(me.home, me.away)), me.bonus ? h('span', { style: { color: 'var(--volt-t)' } }, '×2') : null, me.malus ? ' piège' : null),
       me.ht ? h('span.chip.cyan', `Changé à la pause (avant : ${sc(me.ht.home, me.ht.away)})`) : null, h('span.grow'), me.points ? pointsChip(me.points) : null),
     need ? h('p.small.mt-s', need) : null,
     canCoach ? h('button.btn.block.mt', { onclick: () => coachingSheet(m, data, refresh) }, 'Changer mon prono à la mi-temps')
@@ -196,14 +196,7 @@ function direct(m, d, data, members, refresh) {
   // Bandeau du direct : temps de jeu, période, score à la pause, frise des buts
   const minute = m.clock === 'MT' ? 45 : minuteOf(m.clock);
   const phase = m.clock === 'MT' ? 'Mi-temps' : m.clock === 'Interrompu' ? 'Jeu interrompu' : d.phase === 'h2' ? '2e période' : d.phase === 'h1' ? '1re période' : live ? 'En direct' : 'Terminé';
-  const marks = d.events.filter((e) => ['goal', 'pen', 'og', 'red'].includes(e.kind)).map((e) => ({ ...e, at: minuteOf(e.min) })).filter((e) => e.at != null);
-  const strip = h('div.card.livestrip' + (live ? '.on' : ''),
-    h('div.row.gap-s', live ? h('span.chip.live', m.clock || 'En direct') : h('span.chip', 'Terminé'), h('b', phase), d.sync && d.sync.active ? h('span.chip.cyan', { title: 'Affichage retardé pour coller à ta télé' }, `Télé −${secs(d.sync.delay)}`) : null, h('span.grow'),
-      d.ht ? h('span.small.muted', `Mi-temps ${d.ht.h}-${d.ht.a}`) : null, d.added && (d.phase === 'h2' ? d.added.second : d.added.first) && live ? h('span.chip.amber', `+${d.phase === 'h2' ? d.added.second : d.added.first} min`) : null),
-    h('div.track', { role: 'img', 'aria-label': live && minute != null ? `${minute}e minute de jeu` : 'Frise du match' },
-      h('i.fill', { style: { width: (live ? Math.min(100, ((minute || 0) / 90) * 100) : 100) + '%' } }), h('i.half'),
-      marks.map((e) => h('span.mk.' + (e.side === 'h' ? 'h' : 'a') + (e.kind === 'red' ? '.red' : ''), { style: { left: Math.min(98, (e.at / 90) * 100) + '%' }, title: `${e.min} ${e.player}` }, e.kind === 'red' ? '' : glyph('goal', 12)))),
-    h('div.row.between.tiny.muted', h('span', `${hn} en haut`), h('span', '45\''), h('span', `${an} en bas`)));
+  const marks = (d.events.length ? d.events : m.goals.map((g) => ({ kind: g.og ? 'og' : g.pen ? 'pen' : 'goal', min: g.min, side: g.side, player: g.player }))).filter((e) => ['goal', 'pen', 'og', 'red'].includes(e.kind)).map((e) => ({ ...e, at: minuteOf(e.min) })).filter((e) => e.at != null);
   const ev = (e) => {
     if (e.kind === 'ht' || e.kind === 'ft') return h('div.ev.sep', h('span'), h('span.min', e.kind === 'ht' ? 'Mi-temps' : 'Fin du match'), h('span'));
     const txt = h('div.' + (e.side === 'h' ? 'h' : 'a'), glyph(e.kind), ` ${e.player || ''}`, e.kind === 'sub' && e.other ? h('small', `sort : ${e.other}`) : e.other ? h('small', `passe : ${e.other}`) : EVL[e.kind] ? h('small', EVL[e.kind]) : null);
@@ -215,28 +208,48 @@ function direct(m, d, data, members, refresh) {
   const M = d.momentum && d.momentum.values.some((v) => v) ? d.momentum : null;
   const span = M ? Math.max(90, M.values.length * M.step) : 90;
   const recent = M ? M.values.slice(-3).reduce((x, y) => x + y, 0) / Math.min(3, M.values.length) : 0;
-  const trend = !M ? null : Math.abs(recent) < 15 ? 'Match équilibré sur les dernières minutes.' : `${tname(recent > 0 ? m.homeId : m.awayId)} ${Math.abs(recent) > 55 ? 'met une grosse pression' : 'a la main'} ${live ? 'depuis une dizaine de minutes' : 'en fin de match'}.`;
+  const lead = tname(recent > 0 ? m.homeId : m.awayId), strong = Math.abs(recent) > 55;
+  const trend = !M ? null : Math.abs(recent) < 15 ? (live ? 'Match équilibré sur les dernières minutes.' : 'Fin de match équilibrée.') : live ? `${lead} ${strong ? 'met une grosse pression' : 'a la main'} depuis une dizaine de minutes.` : `${lead} a fini ${strong ? 'très fort' : 'plus fort'}.`;
+  // Le bloc du haut : qui a poussé et quand, buts posés dessus, chaque équipe dans sa couleur
+  const C = matchColors(m.homeId, m.awayId);
+  const push = (sign) => (M ? M.values.reduce((x, v) => x + Math.max(0, v * sign), 0) : 0), sum = push(1) + push(-1);
+  const shareH = sum ? Math.round((push(1) / sum) * 100) : null;
+  // Deux buts rapprochés ne doivent pas se chevaucher : on les écarte juste assez
+  const spread = (side) => { let last = -9; return marks.filter((e) => (e.side === 'h') === (side === 'h')).sort((x, y) => x.at - y.at).map((e) => { const x = Math.min(97, Math.max(last + 7.4, Math.min(97, (e.at / span) * 100))); last = x; return { ...e, x }; }); };
+  const pins = (side) => h('div.mo-pins.' + side, spread(side).map((e) => h('span', { style: { left: e.x + '%' }, title: `${e.min} ${e.player}` }, e.kind === 'red' ? glyph('red') : glyph('goal', 15), h('b', e.min))));
+  const club = (id, side, v) => h('div.mo-club.' + side, badge(id, 26), h('b', tname(id)), v == null ? null : h('span', `${v} %`));
+  const strip = h('section.mo' + (live ? '.on' : '') + (M ? '' : '.flat'),
+    h('div.mo-head', live ? h('span.chip.live', m.clock || 'En direct') : null, h('h2', live ? phase : M ? 'Qui a poussé' : 'Les temps forts'),
+      d.sync && d.sync.active ? h('span.chip.cyan', { title: 'Affichage retardé pour coller à ta télé' }, `Télé −${secs(d.sync.delay)}`) : null,
+      d.added && (d.phase === 'h2' ? d.added.second : d.added.first) && live ? h('span.chip.amber', `+${d.phase === 'h2' ? d.added.second : d.added.first} min`) : null,
+      d.ht ? h('span.small.muted', `Mi-temps ${d.ht.h}-${d.ht.a}`) : null),
+    club(m.homeId, 'h', shareH), pins('h'),
+    h('div.mo-plot', { role: 'img', 'aria-label': M ? `Momentum par tranches de ${M.step} minutes, positif pour ${tname(m.homeId)}, négatif pour ${tname(m.awayId)} : ${M.values.join(', ')}` : live && minute != null ? `${minute}e minute de jeu` : 'Frise du match' },
+      M ? h('div.mo-bars', { style: { width: Math.min(100, ((M.values.length * M.step) / span) * 100) + '%' } }, M.values.map((v) => h('span', h('i.' + (v >= 0 ? 'h' : 'a'), { style: { height: Math.max(2, Math.abs(v) * 0.49) + '%' } }))))
+        : h('i.mo-line', { style: { width: (live ? Math.min(100, ((minute || 0) / 90) * 100) : 100) + '%' } }),
+      h('i.mo-half', { style: { left: (45 / span) * 100 + '%' } })),
+    pins('a'), club(m.awayId, 'a', shareH == null ? null : 100 - shareH),
+    trend ? h('p', trend) : null,
+    M ? h('p.tiny.muted', 'Part des temps forts, calculée par l\'app à partir des tirs, des corners et des hors-jeu.') : null);
+  // Le résumé officiel, prêt à lancer dans l'app. L'adresse du site est transmise au lecteur : sans elle, YouTube refuse la lecture.
+  const video = yt ? h('div.vid', h('iframe', { src: `https://www.youtube-nocookie.com/embed/${yt[1]}?playsinline=1&rel=0&hl=fr`, title: `Résumé vidéo de ${tname(m.homeId)} - ${tname(m.awayId)}`, referrerpolicy: 'strict-origin-when-cross-origin', allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true }))
+    : d.highlights ? h('a.btn.block.ghost.mt', { href: d.highlights, target: '_blank', rel: 'noopener' }, icon('play', 16), 'Voir le résumé')
+      : d.highlightsSoon ? h('div.vid.wait', h('div', icon('play', 26), h('p', 'Le résumé s\'affichera ici dès que la Ligue 1 l\'aura publié.'))) : null;
+  const addVideo = !yt && !live && S.me.isAdmin && m.status === 'finished' ? h('button.btn.block.bare', { type: 'button', onclick: () => sheet('Ajouter le résumé', (close) => {
+    const u = h('input.input', { type: 'url', required: true, placeholder: 'https://www.youtube.com/watch?v=…' });
+    return h('form', { onsubmit: async (e) => { e.preventDefault(); try { await api(`/admin/matches/${m.id}`, { method: 'PUT', body: { highlights: u.value } }); close(); toast('Résumé ajouté', 'ok'); refresh(); } catch (err) { fail(err); } } },
+      h('label.field', h('span', 'Lien YouTube de la vidéo'), u), h('button.btn.block', { type: 'submit' }, 'Ajouter'));
+  }) }, 'Ajouter la vidéo') : null;
   const all = open_.has(m.id);
   const feed = (d.feed || []).slice().reverse();
   const stat = (label, k, f, better) => (st.h[k] != null && st.a[k] != null ? bar2(label, st.h[k], st.a[k], f, better) : null);
-  return h('div',
-    strip, myLive(m, data, refresh), cliqueLive(m, members, `#/match/${m.matchday}/${m.id}/clique`), watchBar(m, d, members, refresh),
-    d.highlights ? [h('div.sect', h('h2', 'Le résumé vidéo')), yt ? h('div', { style: { position: 'relative', paddingTop: '56.25%', borderRadius: '16px', overflow: 'hidden' } }, h('iframe', { src: `https://www.youtube-nocookie.com/embed/${yt[1]}`, title: 'Résumé du match', allowFullscreen: true, loading: 'lazy', style: { position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 } })) : null,
-      h('a.btn.block.ghost.mt-s', { href: d.highlights, target: '_blank', rel: 'noopener' }, icon('play', 16), 'Ouvrir le résumé')]
-      : d.highlightsSearch ? h('a.btn.block.ghost.mt', { href: d.highlightsSearch, target: '_blank', rel: 'noopener' }, icon('play', 16), 'Chercher le résumé sur YouTube') : null,
+  return h('div.live-tab', { style: { '--ch': C.h, '--ca': C.a, '--ch-ink': C.hInk, '--ca-ink': C.aInk } },
+    strip, video, addVideo, myLive(m, data, refresh), cliqueLive(m, members, `#/match/${m.matchday}/${m.id}/clique`), watchBar(m, d, members, refresh),
     h('div.sect', h('h2', 'Le film du match')),
     d.events.length ? h('div.card', d.events.map(ev)) : m.goals.length ? h('div.card', m.goals.map((g) => ev({ kind: g.og ? 'og' : g.pen ? 'pen' : 'goal', min: g.min, side: g.side, player: g.player })))
       : h('div.card.muted.small', live ? 'Rien à signaler pour l\'instant.' : 'Pas d\'événement détaillé pour ce match.'),
-    M ? [h('div.sect', h('h2', 'Momentum'), h('span.small.muted', live ? 'en direct' : 'qui a poussé, et quand')),
-      h('div.card', trend ? h('p.small', { style: { marginBottom: '10px' } }, trend) : null,
-        h('div.momentum', { role: 'img', 'aria-label': `Momentum du match par tranches de ${M.step} minutes. Valeurs positives pour ${hn}, négatives pour ${an} : ${M.values.join(', ')}` },
-          h('div.mbars', { style: { width: Math.min(100, ((M.values.length * M.step) / span) * 100) + '%' } }, M.values.map((v) => h('span', h('i.' + (v >= 0 ? 'h' : 'a'), { style: { height: Math.max(1.5, Math.abs(v) * 0.42) + '%' } })))),
-          h('i.axis'), h('i.mid', { style: { left: (45 / span) * 100 + '%' } }),
-          marks.map((e) => h('span.mk.' + (e.side === 'h' ? 'h' : 'a') + (e.kind === 'red' ? '.red' : ''), { style: { left: Math.min(97, (e.at / span) * 100) + '%' } }, e.kind === 'red' ? '' : glyph('goal', 12)))),
-        h('div.row.between.tiny.muted.mt-s', h('span', { style: { color: 'var(--volt)' } }, `▲ ${hn} pousse`), h('span', 'mi-temps'), h('span', { style: { color: 'var(--cyan)' } }, `▼ ${an} pousse`)),
-        h('p.tiny.muted.mt-s', 'Calculé par l\'app à partir des tirs, tirs cadrés, corners et hors-jeu de chaque équipe. L\'effet d\'une action s\'estompe en quelques minutes.'))] : null,
     st ? [h('div.sect', h('h2', 'Statistiques'), live ? h('span.small.muted', 'en direct') : null), h('div.card',
-      h('div.row.between.small', h('b', { style: { color: 'var(--volt)' } }, hn), h('b', { style: { color: 'var(--cyan)' } }, an)),
+      h('div.row.between.small.duo-key', h('b', hn), h('b', an)),
       stat('Possession', 'poss', (x) => `${Math.round(x)} %`), stat('Tirs', 'shots'), stat('Tirs cadrés', 'sot'), stat('Tirs contrés', 'blocked'), stat('Corners', 'corners'), stat('Arrêts du gardien', 'saves'),
       stat('Passes réussies', 'passPct', (x) => `${x} %`), stat('Hors-jeu', 'offsides', undefined, 'low'), stat('Fautes', 'fouls', undefined, 'low'), stat('Cartons jaunes', 'yellow', undefined, 'low'), st.h.red || st.a.red ? stat('Cartons rouges', 'red', undefined, 'low') : null)] : null,
     feed.length ? [h('div.sect', h('h2', 'Minute par minute'), h('span.small.muted', `${feed.length} actions`)),
@@ -261,7 +274,7 @@ function clique(m, data, members, refresh) {
   } }, e, c ? h('small', c) : null); }));
   const row = (o, u, me) => h('div', { style: { padding: '10px 0', borderTop: '1px solid var(--line)' } },
     h('div.row.gap', avatar(u.emoji, 34, o.userId), h(me ? 'span.grow' : 'a.grow', me ? {} : { href: `#/joueur/${o.userId}` }, h('b', me ? 'Toi' : u.name), o.spied ? h('span.chip.cyan', { style: { marginLeft: '6px' } }, 'espionné') : null),
-      h('span.pick', h('b', sc(o.home, o.away)), o.bonus ? h('span', { style: { color: 'var(--volt)' } }, '×2') : null, o.malus ? ' piège' : null), o.points ? pointsChip(o.points) : null),
+      h('span.pick', h('b', sc(o.home, o.away)), o.bonus ? h('span', { style: { color: 'var(--volt-t)' } }, '×2') : null, o.malus ? ' piège' : null), o.points ? pointsChip(o.points) : null),
     o.ht ? h('div.tiny.muted', { style: { margin: '4px 0 0 46px' } }, `Coaching de mi-temps : avait joué ${sc(o.ht.home, o.ht.away)}`) : null,
     o.reactions ? h('div.mt-s', react(o.userId, o.reactions)) : null);
   const c = m.crowd;
@@ -271,7 +284,7 @@ function clique(m, data, members, refresh) {
       ? h('div.card', { style: { paddingTop: '4px' } }, m.mine ? row({ ...m.mine, userId: S.me.id }, { emoji: S.me.emoji }, true) : h('p.small.muted', { style: { padding: '10px 0' } }, 'Tu n\'as pas pronostiqué ce match.'),
         m.others.map((o) => row(o, members.get(o.userId) || { name: 'Joueur' })),
         m.coach ? h('div.row.gap', { style: { padding: '10px 0', borderTop: '1px solid var(--line)' } }, avatar(null, 34), h('span.grow', h('b', 'Le Coach'), h('div.tiny.muted', 'l\'algorithme joue aussi')), h('span.pick', h('b', sc(m.coach.home, m.coach.away))), m.coach.points ? pointsChip(m.coach.points) : null) : null,
-        m.malusHits.length ? h('p.small.mt', { style: { color: '#FF8FA6' } }, `Piège réussi : ${m.malusHits.map((id) => (id === S.me.id ? 'toi' : (members.get(id) || {}).name)).join(', ')}. Les autres perdent ${data.jokers.malusPenalty} points.`) : null)
+        m.malusHits.length ? h('p.small.mt', { style: { color: 'var(--coral-t)' } }, `Piège réussi : ${m.malusHits.map((id) => (id === S.me.id ? 'toi' : (members.get(id) || {}).name)).join(', ')}. Les autres perdent ${data.jokers.malusPenalty} points.`) : null)
       : h('div.card', h('p', `${m.predCount} membre${m.predCount > 1 ? 's' : ''} sur ${data.playerCount} ${m.predCount > 1 ? 'ont' : 'a'} posé un prono.`), h('p.small.muted.mt-s', 'Tout sera dévoilé au coup d\'envoi. D\'ici là, seul un espionnage permet de voir le prono d\'un joueur.'),
         wagerChip(m, data) ? h('div.mt', wagerChip(m, data)) : data.playerCount > 1 ? h('button.btn.block.ghost.mt', { onclick: () => wagerSheet({ matchId: m.id, matchday: m.matchday, label: `${tname(m.homeId)} – ${tname(m.awayId)}`, after: refresh }) }, 'Parier une bière (ou autre) sur ce match') : null,
         m.others.map((o) => row(o, members.get(o.userId) || { name: 'Joueur' }))),

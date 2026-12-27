@@ -69,7 +69,7 @@ app.use('/avatars', express.static(require('./photos').DIR, { maxAge: '365d', im
 // un lien d'invitation affiche le nom de la clique et de celui qui invite, pas un titre générique.
 const fs = require('fs');
 const leagues = require('./leagues');
-const PAGE = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8').replace(/"\/(css|js)\/app\./g, `"/v/${VERSION}/$1/app.`);
+const PAGE = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8').replace(/"\/(css|js)\/(app|theme)\./g, `"/v/${VERSION}/$1/$2.`);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TITLE = 'Cliquebet — les pronos Ligue 1 de ta clique';
 const DESC = 'Pronostique la Ligue 1 avec ta clique, parie une bière avec tes potes et grimpe au classement. Sans argent, avec beaucoup de mauvaise foi.';

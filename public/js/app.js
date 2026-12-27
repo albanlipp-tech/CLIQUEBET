@@ -49,7 +49,7 @@ export function pickLeague(onchange) {
     S.state.leagues.length
       ? h('div.list', S.state.leagues.map((l) => h('button.li', { onclick: () => { setLeague(l.id); close(); onchange(); } },
         h('div.grow', h('div', { style: { fontWeight: 600 } }, l.name), h('div.small.muted', `${l.size} joueur${l.size > 1 ? 's' : ''}${l.prize ? ' · ' + l.prize : ''}`)),
-        l.id === S.league ? h('span', { style: { color: 'var(--volt)' } }, icon('check')) : null)))
+        l.id === S.league ? h('span', { style: { color: 'var(--volt-t)' } }, icon('check')) : null)))
       : h('p.muted', 'Tu joues déjà dans la compétition globale. Crée ta clique pour défier tes potes : pièges, espionnage et duels n\'existent qu\'entre membres d\'une même clique.'),
     h('div.row.gap', h('button.btn.grow', { onclick: () => { close(); createLeagueSheet(); } }, icon('plus', 18), 'Créer une clique'),
       h('button.btn.ghost.grow', { onclick: () => { close(); joinLeagueSheet(); } }, 'J\'ai un code')),

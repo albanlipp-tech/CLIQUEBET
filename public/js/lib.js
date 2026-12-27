@@ -149,9 +149,24 @@ const hexOf = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '
 const relLum = (hex) => { const [r, g, b] = rgb(hex).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contrast = (a, b) => { const x = relLum(a), y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 // Couleur d'accent tirée du club : éclaircie jusqu'à rester bien lisible sur le fond nuit (un bleu marine ou un grenat tels quels seraient illisibles)
+// En apparence claire, c'est l'inverse : la couleur du club fonce jusqu'à se lire sur le fond craie
+const lightTheme = () => document.documentElement.dataset.theme === 'light';
+const accentOnLight = (hex) => { let c = rgb(hex); for (let i = 0; i < 14 && contrast(hexOf(c), '#E9E8E2') < 4.5; i++) c = c.map((v) => v * 0.88); return hexOf(c); };
+// L'accent des images à partager, toujours dessinées sur fond nuit
+export const nightAccent = () => { const p = fanOn() ? fanPack() : null; return p ? accentOf(p.c1) : '#FF4A12'; };
 const accentOf = (hex) => { let c = rgb(hex); for (let i = 0; i < 12 && contrast(hexOf(c), '#1F2226') < 5; i++) c = c.map((v) => v + (255 - v) * 0.14); return hexOf(c); };
 // Texte posé sur l'accent : nuit ou blanc, celui qui se lit le mieux
 const inkOn = (hex) => (contrast(hex, '#0B0C0E') >= contrast(hex, '#FFFFFF') ? '#0B0C0E' : '#FFFFFF');
+// Les deux équipes d'un match, chacune dans sa couleur : assez vives pour le fond, et jamais confondues l'une avec l'autre
+const apart = (a, b) => { const [r1, g1, b1] = rgb(a), [r2, g2, b2] = rgb(b), rm = (r1 + r2) / 2; return Math.sqrt((2 + rm / 256) * (r1 - r2) ** 2 + 4 * (g1 - g2) ** 2 + (2 + (255 - rm) / 256) * (b1 - b2) ** 2); };
+export function matchColors(homeId, awayId) {
+  const light = lightTheme(), bg = light ? '#FFFFFF' : '#15171A';
+  const fit = (hex) => { let c = rgb(hex); for (let i = 0; i < 14 && contrast(hexOf(c), bg) < (light ? 2.2 : 3.2); i++) c = c.map((v) => (light ? v * 0.9 : v + (255 - v) * 0.12)); return hexOf(c); };
+  const of = (id) => { const p = fanPack(id), t = team(id); return [(p && p.c1) || t.color, p && p.c2].filter((x) => /^#[0-9a-f]{6}$/i.test(x || '')).map(fit); };
+  const H = of(homeId), A = of(awayId), pairs = [[0, 0], [0, 1], [1, 0], [1, 1]].map(([i, j]) => [H[i], A[j]]).filter(([x, y]) => x && y);
+  const [h1, a1] = pairs.find(([x, y]) => apart(x, y) >= 200) || [H[0] || '#FF4A12', light ? '#15171A' : '#F1F0EC'];
+  return { h: h1, a: a1, hInk: inkOn(h1), aInk: inkOn(a1) };
+}
 const isRed = (hex) => { const [r, g, b] = rgb(hex); const mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx - mn < 40) return false; const h = mx === r ? ((g - b) / (mx - mn)) * 60 : mx === g ? 120 + ((b - r) / (mx - mn)) * 60 : 240 + ((r - g) / (mx - mn)) * 60; return ((h + 360) % 360) >= 335 || ((h + 360) % 360) <= 25; };
 // Un club bleu : la couleur « équipe à l'extérieur » des graphiques (cyan) se confondrait avec l'accent, on la passe à l'ambre
 const isBlue = (hex) => { const [r, g, b] = rgb(hex); return b > r + 30 && b >= g - 10; };
@@ -181,9 +196,10 @@ export function applyFan() {
   r.classList.toggle('fan', !!p);
   r.classList.toggle('fan-red', !!p && isRed(p.c1));
   r.classList.toggle('fan-cyan', !!p && isBlue(p.c1));
-  if (p) { const acc = accentOf(p.c1); r.style.setProperty('--club1', p.c1); r.style.setProperty('--club2', p.c2); r.style.setProperty('--club-accent', acc); r.style.setProperty('--club-ink', inkOn(acc)); }
-  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = p ? mixNight(p.c1) : '#0B0C0E';
+  if (p) { const acc = lightTheme() ? accentOnLight(p.c1) : accentOf(p.c1); r.style.setProperty('--club1', p.c1); r.style.setProperty('--club2', p.c2); r.style.setProperty('--club-accent', acc); r.style.setProperty('--club-ink', inkOn(acc)); }
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = lightTheme() ? '#F4F3EF' : p ? mixNight(p.c1) : '#0B0C0E';
 }
+window.addEventListener('cb-theme', applyFan); // le réglage change, ou le téléphone passe du jour à la nuit
 
 // Pastille de secours, aux deux couleurs du club : affichée seulement si le logo manque ou ne charge pas
 const DISC = { OM: ['#FFFFFF', '#2FAEE0'], PSG: ['#0B2A7A', '#D8172B'], OL: ['#FFFFFF', '#1D3FC4'], RCL: ['#FFC72C', '#D8172B'], LOSC: ['#C2051B', '#1B2A5C'], ASM: ['#E2231A', '#FFFFFF'], OGCN: ['#D8172B', '#1A1A1A'], SRFC: ['#E2231A', '#1A1A1A'], SB29: ['#E2231A', '#F1F0EC'], FCL: ['#F46100', '#1A1A1A'], RCSA: ['#1F6FD6', '#FFFFFF'], TFC: ['#5B2A86', '#FFFFFF'], AJA: ['#FFFFFF', '#1F5FC4'], SCO: ['#1A1A1A', '#FFFFFF'], HAC: ['#8CC4E6', '#14265E'], PFC: ['#14265E', '#8CC4E6'], ESTAC: ['#1D3FC4', '#FFFFFF'], LMFC: ['#D62B11', '#FFC72C'] };

@@ -242,7 +242,6 @@ router.get('/match/:id/details', h(async (req) => {
   if (!m) fail(404, 'Match introuvable.');
   const d = await details.matchDetails(m.id);
   const cfg = getConfig();
-  const tn = (id) => get('SELECT name FROM teams WHERE id = ?', id).name;
   // Synchro télé : le match tel que la télé du joueur le montre en ce moment
   const tv = tvsync.viewAt(m, d, req.user.tvDelay);
   const real = tvsync.periodsOf(m, d);
@@ -253,7 +252,7 @@ router.get('/match/:id/details', h(async (req) => {
     broadcaster: m.broadcaster || cfg.defaultBroadcaster || null, tv: require('./broadcasters').of(m.broadcaster || cfg.defaultBroadcaster), weather: null,
     attendance: d ? d.attendance : null, referee: d ? d.referee : null, lineups: d ? d.lineups : null,
     events: tv.events, stats: null, feed: tv.feed, momentum: tv.momentum, phase: tv.phase, ht: tv.ht, added: tv.added,
-    homeScore: tv.homeScore, awayScore: tv.awayScore, highlights: null, highlightsSearch: null, sync: tvs, watch,
+    homeScore: tv.homeScore, awayScore: tv.awayScore, highlights: null, highlightsSoon: false, sync: tvs, watch,
   };
   return {
     sync: tvs, watch,
@@ -268,8 +267,7 @@ router.get('/match/:id/details', h(async (req) => {
     feed: d && d.feed ? d.feed : [], momentum: (d && d.momentum) || null, phase: (d && d.phase) || null, ht: (d && d.ht) || null, added: (d && d.added) || null,
     homeScore: board.hasScore(m) ? m.home_score : null, awayScore: board.hasScore(m) ? m.away_score : null,
     highlights: m.highlights_url || null,
-    highlightsSearch: m.status === 'finished'
-      ? `https://www.youtube.com/results?search_query=${encodeURIComponent(`résumé ${tn(m.home_id)} ${tn(m.away_id)} Ligue 1`)}` : null,
+    highlightsSoon: m.status === 'finished' && !m.highlights_url && Date.now() - Date.parse(m.kickoff) < 4 * 86400e3, // la Ligue 1 la publie en général dans la nuit
   };
 }));
 

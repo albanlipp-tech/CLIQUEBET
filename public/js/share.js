@@ -1,5 +1,5 @@
 // Carte à partager (format story 1080×1920) : le bilan de la journée de la clique.
-import { S, toast, pts, nth } from './lib.js';
+import { S, toast, pts, nth, nightAccent } from './lib.js';
 import { drawLockup, RING, HEART } from './brand.js';
 
 export async function shareCard(r, league) {
@@ -48,7 +48,6 @@ export async function shareCard(r, league) {
 }
 
 // --- Cartes perso : mes stats de la journée, ma médaille ---------------------------------
-const cssVar = (name, fallback) => (getComputedStyle(document.documentElement).getPropertyValue(name) || '').trim() || fallback;
 const FONT = { disp: (s) => `900 extra-condensed ${Math.round(s * 1.16)}px Archivo, "Arial Narrow", sans-serif`, body: (s, w = 600) => `${w} ${s}px Archivo, system-ui, sans-serif` };
 async function story(accent) {
   await Promise.all([document.fonts.load('900 extra-condensed 80px Archivo'), document.fonts.load('600 40px Archivo')]).catch(() => {});
@@ -73,7 +72,7 @@ const hex6 = (v) => (/^#[0-9a-f]{6}$/i.test(v) ? v : '#FF4A12');
 
 // Ma journée en chiffres : on met en avant ce qui valorise (les ratés et les oublis restent dans l'app)
 export async function shareDayStats(st, r) {
-  const accent = hex6(cssVar('--volt', '#FF4A12'));
+  const accent = hex6(nightAccent());
   const { c, x, W, H } = await story(accent);
   const league = r && r.league ? r.league.name : null;
   x.fillStyle = '#A0A3A9'; x.font = FONT.body(40); x.fillText(`${S.me.username} · Journée ${st.matchday}${league ? ' · ' + league : ''}`, 90, 330, W - 180);
@@ -124,7 +123,7 @@ export async function shareDayStats(st, r) {
 
 // Ma médaille : le disque métal, le palier, le statut
 export async function shareMedal(m, status) {
-  const accent = hex6(cssVar('--volt', '#FF4A12'));
+  const accent = hex6(nightAccent());
   const { c, x, W, H } = await story(accent);
   const metal = { 1: ['#E6A877', '#8A5530', '#5A3A22'], 2: ['#F1F5F9', '#8D9AA8', '#46515F'], 3: ['#FFE08A', '#C98A12', '#6B4A0C'], 4: ['#D5F6FF', '#6C8CFF', '#2B3A7A'] }[m.tiers.length === 1 ? 3 : m.tier] || ['#4A4E55', '#24272B', '#1F2226'];
   x.fillStyle = '#A0A3A9'; x.font = FONT.body(40); x.fillText(`${S.me.username} · médaille débloquée`, 90, 330, W - 180);
@@ -149,7 +148,7 @@ export async function shareMedal(m, status) {
 
 // La palette tactique d'un club : le terrain, les onze pions, le système
 export async function shareBoard(b) {
-  const accent = hex6(cssVar('--volt', '#FF4A12')), club = hex6(b.color || accent);
+  const accent = hex6(nightAccent()), club = hex6(b.color || accent);
   const { c, x, W } = await story(accent);
   x.fillStyle = '#A0A3A9'; x.font = FONT.body(40); x.fillText(b.label, 90, 330, W - 180);
   x.fillStyle = '#F1F0EC'; x.font = FONT.disp(120); x.fillText(b.name.toUpperCase(), 90, 465, W - 180);

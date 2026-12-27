@@ -169,7 +169,7 @@ export async function player({ args }) {
 function lines(series) {
   const W = 320, H = 130, n = series.length, max = Math.max(1, ...series.map((s) => Math.max(s.cumA, s.cumB)));
   const path = (k) => series.map((s, i) => `${i ? 'L' : 'M'}${(n > 1 ? (i / (n - 1)) * (W - 8) : 0) + 4} ${H - 6 - (s[k] / max) * (H - 14)}`).join(' ');
-  return h('div', { role: 'img', 'aria-label': 'Évolution des points cumulés des deux joueurs', html: `<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="none" style="display:block;height:130px"><path d="${path('cumB')}" fill="none" stroke="#8CC4E6" stroke-width="2.5" stroke-linejoin="round"/><path d="${path('cumA')}" fill="none" style="stroke:var(--volt)" stroke-width="2.5" stroke-linejoin="round"/></svg>` });
+  return h('div', { role: 'img', 'aria-label': 'Évolution des points cumulés des deux joueurs', html: `<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="none" style="display:block;height:130px"><path d="${path('cumB')}" fill="none" stroke="var(--cyan)" stroke-width="2.5" stroke-linejoin="round"/><path d="${path('cumA')}" fill="none" style="stroke:var(--volt)" stroke-width="2.5" stroke-linejoin="round"/></svg>` });
 }
 export async function duel({ args }) {
   const id = Number(args[0]);
@@ -179,7 +179,7 @@ export async function duel({ args }) {
   const split = (label, a, b, c, cl) => h('div.card.mt-s', h('div.small.muted', label), h('div.prob.mt-s', a ? h('i.ph', { style: { flex: a } }, a) : null, c ? h('i.pd', { style: { flex: c } }, c) : null, b ? h('i.pa', { style: { flex: b } }, b) : null), h('div.legend', h('span', 'Toi'), h('span', cl), h('span', d.b.name)));
   return h('div',
     top('Duel', { back: true }),
-    h('div.card', h('div.row', who(d.a, 'var(--volt)'), h('div.muted', { style: { font: '900 extra-condensed 26px var(--disp)' } }, 'VS'), who(d.b, 'var(--cyan)')),
+    h('div.card', h('div.row', who(d.a, 'var(--volt-t)'), h('div.muted', { style: { font: '900 extra-condensed 26px var(--disp)' } }, 'VS'), who(d.b, 'var(--cyan)')),
       h('p.center.mt', gap > 0 ? `Tu as ${plural(gap, 'point')} d'avance.` : gap < 0 ? `${d.b.name} a ${plural(-gap, 'point')} d'avance.` : 'Égalité parfaite.')),
     d.series.length ? [h('div.sect', h('h2', 'La course aux points')), h('div.card', lines(d.series), h('div.legend', h('span', `J${d.series[0].n}`), h('span', `J${d.series[d.series.length - 1].n}`)))] : null,
     d.series.length ? split('Journées remportées', d.matchdayWins.a, d.matchdayWins.b, d.matchdayWins.draw, 'égalités') : null,

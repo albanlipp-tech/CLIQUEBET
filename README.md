@@ -19,18 +19,19 @@ Application web installable (PWA) : elle s'ouvre dans le navigateur et s'ajoute 
 - **Paris de saison** : podium, relégués, meilleur buteur, meilleur passeur, flop et surprise.
 - **Aide à la décision** : cotes, probabilités, forme, domicile/extérieur, résultats contre le haut et le bas de tableau, xG estimé, scores les plus probables.
 - **Scout** : l'onglet Ligue 1 (ton club de cœur ou le championnat, palettes tactiques des 18 clubs, chiffres de la saison) et son **Scout IA** spécialiste de la Ligue 1, **Le Coach** (un joueur fantôme à battre) et **La Gazette** (le journal de ta clique après chaque journée).
-- **Direct** : score, buteurs, cartons, changements, compositions, stade, diffuseur, résumé vidéo quand il est en ligne.
+- **Direct** : score, buteurs, cartons, changements, compositions, stade, diffuseur, résumé vidéo officiel lu dans l'app quand il est en ligne.
 - **Notifications** réglables une par une : rappel 2 h avant, évolution du score, points en fin de match, bilan de journée, vie de la clique.
 - **Cagnotte suivie** (qui a payé, souhait de lot) avec lien vers une cagnotte externe.
 - **Paris osés récompensés** : prime d'audace quand tu annonces un résultat à grosse cote, prime « score fou » sur un score exact à 5 buts ou plus.
 - **Coaching de mi-temps** : une fois par journée, tu changes un prono pendant la pause (le score exact est alors plafonné à 3 pts).
 - **Mode supporter** : l'app prend les couleurs de ton club de cœur et parle son parler local (lexique consultable dans le profil). À activer dans le profil.
-- **Écran de match en direct** : fil du match, momentum, stats, compositions, changements, cartons, météo au coup d'envoi, logo du diffuseur.
+- **Écran de match en direct** : fil du match, momentum aux couleurs des deux clubs, stats, compositions, changements, cartons, météo au coup d'envoi, logo du diffuseur.
 - **Je regarde le match** : pointage télé / stade / bar visible par la clique.
 - **Synchro télé anti-spoiler** : tu indiques la minute et la seconde de ta télé, l'app retarde score, fil et notifications pour toi seul (jusqu'à 15 min).
 - **Statut et médailles** : 24 médailles à paliers (bronze, argent, or, platine) et 6 statuts, de Recrue à Légende de la clique.
 - **Ma journée en chiffres** : titre du week-end, stats détaillées et carte à partager en story après chaque journée.
 - **Joueurs de Ligue 1** : annuaire, fiche « scout » qui évolue match après match, état de forme des équipes (blessés, suspendus, absents), portraits des joueurs sous licence libre avec crédit de l'auteur.
+- **Apparence** : sombre, claire ou automatique, au choix dans le profil.
 - **Photo de profil**, visible uniquement par ta clique.
 
 ## Lancer en local
