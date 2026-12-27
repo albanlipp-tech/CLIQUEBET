@@ -1,12 +1,10 @@
 // Moi : profil, club de cœur, cliques, réglages des notifications, widget, paris de saison, règles, admin.
-import { fanPack, fanOn, applyFan, S, api, h, icon, toast, fail, sheet, confirmSheet, field, avatar, badge, empty, seg, tile, nth, num, plural, pts, shortDate, dayLabel, hhmm, go, leagueQ, currentLeague } from './lib.js';
-import { top, bell, loadState, setLeague } from './app.js';
+import { plain, fanPack, fanOn, applyFan, S, api, h, icon, toast, fail, sheet, confirmSheet, field, avatar, badge, empty, seg, tile, nth, num, plural, pts, shortDate, dayLabel, hhmm, leagueQ, currentLeague } from './lib.js';
+import { top, bell, loadState, pickLeague } from './app.js';
 import { pushStatus, enablePush, disablePush, isIos } from './push.js';
-import { createLeagueSheet, joinLeagueSheet } from './league.js';
-import { medal } from './awards.js';
 
 const sw = (on, onchange, label) => h('button.switch' + (on ? '.on' : ''), { role: 'switch', 'aria-checked': String(on), 'aria-label': label, onclick: (e) => { const b = e.currentTarget; const v = !b.classList.contains('on'); b.classList.toggle('on', v); b.setAttribute('aria-checked', String(v)); onchange(v); } }, h('i'));
-const row = (left, title, sub, right, props = {}) => h(props.href ? 'a.li' : props.onclick ? 'button.li' : 'div.li', props, left, h('div.grow', h('div', title), sub ? h('div.tiny.muted', sub) : null), right || null);
+const row = (left, title, sub, right, props = {}) => h(props.href ? 'a.li' : props.onclick ? 'button.li' : 'div.li', props, left, h('div.grow', h('b', title), sub ? h('div.small.muted', sub) : null), right || null);
 const teamsSorted = () => [...S.teams.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 
 // Choisir son club de cœur (définitif pour la saison)
@@ -31,20 +29,15 @@ const PUSH_TXT = {
 export async function mePage({ refresh }) {
   const st = S.state, me = S.me, c = st.config;
   const ps = await pushStatus();
-  // Statut et médailles : le résumé de la vitrine, juste sous l'identité
-  const aw = await api('/awards?peek=1').catch(() => null);
-  const statusBox = aw ? h('a.card.row.gap.mt-s', { href: '#/medailles' }, h('span.status-emoji', { style: { width: '52px', height: '52px', fontSize: '28px', borderRadius: '16px' } }, aw.status.emoji),
-    h('div.grow', h('b', aw.status.name), h('div.small.muted', aw.status.next ? `${aw.status.stars} étoile${aw.status.stars > 1 ? 's' : ''} · encore ${aw.status.next.missing} pour ${aw.status.next.name}` : `${aw.status.stars} étoiles · le sommet`),
-      h('div.row.gap-s.mt-s', aw.medals.filter((m) => m.tier).sort((x, y) => (y.at || '').localeCompare(x.at || '')).slice(0, 5).map((m) => medal(m, 30)), h('span.tiny.muted', `${aw.medals.filter((m) => m.tier).length}/${aw.medals.length} médailles`))), icon('next', 18)) : null;
+  const [aw, pl] = await Promise.all([api('/awards?peek=1').catch(() => null), api(`/players/${me.id}`).catch(() => null)]);
   const prefs = { ...me.prefs };
   const savePrefs = async () => { try { await api('/profile', { method: 'PUT', body: { prefs } }); S.me.prefs = { ...prefs }; } catch (e) { fail(e); } };
   const NOTIF_SUB = { remind: '2 h avant le coup d\'envoi, seulement s\'il te manque un prono', goals: 'À chaque but : le score, ce que vaut ton prono et ta place en direct', results: 'À la fin de chaque match, avec tes points', recap: 'Après le dernier match : ton gain, la clique, le général', league: 'Un pote rejoint ta clique, un malus te tombe dessus' };
   const profile = () => sheet('Mon profil', (close) => {
     const name = h('input.input', { value: me.username, maxLength: 20, required: true });
-    let emoji = me.emoji;
     // Photo de profil : recadrée en carré et réduite à 256 px dans le navigateur avant l'envoi
     const preview = h('div');
-    const paint = () => preview.replaceChildren(avatar(emoji, 84, me.id));
+    const paint = () => preview.replaceChildren(avatar(null, 84, me.id));
     const file = h('input', { type: 'file', accept: 'image/*', hidden: true, 'aria-label': 'Choisir une photo de profil', onchange: async () => {
       const f = file.files && file.files[0];
       file.value = '';
@@ -61,10 +54,9 @@ export async function mePage({ refresh }) {
     } });
     const drop = h('button.btn.sm.line', { type: 'button', hidden: !S.state.photos[me.id], onclick: async () => { try { await api('/profile/photo', { method: 'DELETE' }); delete S.state.photos[me.id]; me.photo = null; paint(); drop.hidden = true; refresh(); toast('Photo retirée', 'ok'); } catch (err) { fail(err); } } }, 'Retirer');
     paint();
-    const grid = h('div.emoji-grid', st.emojis.map((e) => h('button' + (e === emoji ? '.on' : ''), { type: 'button', 'aria-label': `Avatar ${e}`, onclick: (ev) => { emoji = e; grid.querySelectorAll('button').forEach((b) => b.classList.remove('on')); ev.currentTarget.classList.add('on'); } }, e)));
-    return h('form', { onsubmit: async (e) => { e.preventDefault(); try { await api('/profile', { method: 'PUT', body: { username: name.value, emoji } }); await loadState(); close(); refresh(); toast('Profil mis à jour', 'ok'); } catch (err) { fail(err); } } },
-      h('div.photo-edit', preview, h('div', h('div.row.gap-s', h('button.btn.sm.ghost', { type: 'button', onclick: () => file.click() }, icon('camera', 16), S.state.photos[me.id] ? 'Changer de photo' : 'Ajouter une photo'), drop), h('p.tiny.muted.mt-s', 'Visible uniquement par les membres de tes cliques. Dans le classement général, les autres joueurs voient ton emoji.')), file),
-      field('Pseudo', name), h('div.field', h('span', 'Emoji (affiché sans photo et aux joueurs hors de tes cliques)'), grid), h('button.btn.block', { type: 'submit' }, 'Enregistrer'));
+    return h('form', { onsubmit: async (e) => { e.preventDefault(); try { await api('/profile', { method: 'PUT', body: { username: name.value } }); await loadState(); close(); refresh(); toast('Profil mis à jour', 'ok'); } catch (err) { fail(err); } } },
+      h('div.photo-edit', preview, h('div', h('div.row.gap-s', h('button.btn.sm.ghost', { type: 'button', onclick: () => file.click() }, icon('camera', 16), S.state.photos[me.id] ? 'Changer de photo' : 'Ajouter une photo'), drop), h('p.tiny.muted.mt-s', 'Visible uniquement par les membres de tes cliques. Dans le classement général, les autres joueurs voient tes initiales.')), file),
+      field('Pseudo', name), h('button.btn.block', { type: 'submit' }, 'Enregistrer'));
   });
   const password = () => sheet('Changer de mot de passe', (close) => {
     const cur = h('input.input', { type: 'password', required: true, autocomplete: 'current-password' }), nw = h('input.input', { type: 'password', required: true, minLength: 6, autocomplete: 'new-password' });
@@ -80,34 +72,45 @@ export async function mePage({ refresh }) {
       h('button.btn.block.line.mt-s', { onclick: async () => { try { await api('/widget-token', { method: 'DELETE' }); toast('Clé révoquée', 'ok'); close(); } catch (e) { fail(e); } } }, 'Révoquer ma clé'),
       h('p.tiny.muted.mt', 'La clé donne seulement accès à tes pronos, jamais à ton mot de passe. iOS ne permet pas de saisir un score directement dans un widget web : le widget ouvre l\'écran de prono express.')];
   });
+  // Notifications et compte : rangés dans deux panneaux, pour que le profil reste court
+  const notifs = () => sheet('Notifications', () => {
+    const box = h('div');
+    const paint = async () => {
+      const ps = await pushStatus();
+      box.replaceChildren(h('div.row.gap', h('div.grow', h('b', PUSH_TXT[ps][0]), h('div.small.muted', PUSH_TXT[ps][1])), ps === 'on' || ps === 'off' ? sw(ps === 'on', async (v) => { try { if (v) { await enablePush(); toast('Notifications activées', 'ok'); } else await disablePush(); } catch (e) { fail(e); } paint(); }, 'Notifications sur cet appareil') : null),
+        ps === 'install' && isIos() ? h('p.small.muted.mt-s', 'Apple n\'autorise les notifications web que pour les apps ajoutées à l\'écran d\'accueil (iOS 16.4 ou plus récent).') : '',
+        ps === 'on' ? h('button.btn.sm.ghost.mt', { onclick: () => api('/push/test', { method: 'POST' }).then(() => toast('Notification de test envoyée', 'ok')).catch(fail) }, 'Envoyer un test') : '');
+    };
+    paint();
+    return [box, h('div.list.plain', Object.entries(st.notifTypes).map(([k, label]) => row(null, plain(label), NOTIF_SUB[k], sw(prefs[k] !== false, (v) => { prefs[k] = v; savePrefs(); }, plain(label))))), h('p.small.muted', 'Ces réglages valent pour tous tes appareils. Une notification coupée reste lisible derrière la cloche.')];
+  });
+  const account = () => sheet('Mon compte', (close) => [
+    h('div.list.plain', row(null, 'Pseudo et photo', null, icon('next', 16), { onclick: () => { close(); profile(); } }), row(null, 'Mot de passe', null, icon('next', 16), { onclick: () => { close(); password(); } }), row(null, 'Widget iPhone', 'Le prochain prono sur ton écran d\'accueil', icon('next', 16), { onclick: () => { close(); widget(); } })),
+    h('button.btn.block.ghost', { onclick: async () => { await api('/auth/logout', { method: 'POST' }).catch(() => {}); location.href = '/'; } }, 'Me déconnecter'),
+    h('button.btn.block.bare', { onclick: () => sheet('Supprimer mon compte', (close) => { const pw = h('input.input', { type: 'password', required: true, autocomplete: 'current-password' }); return h('form', { onsubmit: async (e) => { e.preventDefault(); try { await api('/profile', { method: 'DELETE', body: { password: pw.value } }); close(); location.href = '/'; } catch (err) { fail(err); } } }, h('p.small.muted', 'Ton compte, tes pronos et tes points sont effacés définitivement. Les cliques que tu as créées sont confiées à un autre membre.'), field('Confirme avec ton mot de passe', pw), h('button.btn.block.danger', { type: 'submit' }, 'Supprimer définitivement')); }) }, 'Supprimer mon compte')]);
+  const days = pl ? Object.entries(pl.row.byMatchday).map(([n, v]) => [Number(n), v]).sort((x, y) => x[0] - y[0]) : [];
+  const top_ = Math.max(1, ...days.map((d) => d[1])), avg = days.length ? days.reduce((x, d) => x + d[1], 0) / days.length : 0;
+  const P = pl && pl.row, fan = fanOn() && fanPack();
+  const go_ = icon('next', 16);
   return h('div',
-    h('header.top', h('h1', 'Moi'), bell()),
-    h('button.card.row.gap', { style: { width: '100%', textAlign: 'left' }, onclick: profile }, avatar(me.emoji, 56, me.id), h('div.grow', h('h2', me.username), h('div.small.muted', st.global.rank ? `${nth(st.global.rank)} sur ${num(st.global.players)} joueurs · ${st.global.total} pts` : `${num(st.global.players)} joueurs`)), icon('next', 18)),
-    statusBox,
-    h('div.sect', h('h2', 'Mon club de cœur')),
-    me.favTeam ? [h('a.card.row.gap' + (fanOn() && fanPack() ? '.fancard' : ''), { href: `#/equipe/${me.favTeam}` }, badge(me.favTeam, 52), h('div.grow', h('b', fanOn() && fanPack() ? `Supporter ${fanPack().de}` : S.teams.get(me.favTeam).name), fanOn() && fanPack() ? h('div.small.club-ink', `${fanPack().cry} Avec ${fanPack().fans}, ${fanPack().at} comme à l'extérieur.`) : null, h('div.small.muted', `${pts(c.fanBonus)} pts sur chaque score exact de ses matchs · derby à ${c.derbyStake} pts contre les clubs de ta clique`)), h('span.chip.gold', '❤️')),
-      fanPack() ? h('div.list.mt-s', row(h('span', { style: { fontSize: '20px' } }, '🎨'), 'Mode supporter', 'L\'app aux couleurs et dans la langue de ton club', sw(fanOn(), (v) => { try { localStorage.setItem('cb_fan', v ? 'on' : 'off'); } catch { /* ignore */ } applyFan(); refresh(); }, 'Mode supporter'))) : null,
-      fanOn() && fanPack() && fanPack().p ? h('details.card.mt-s.parler', h('summary', h('span', { style: { fontSize: '20px' } }, '🗣️'), h('div.grow', h('b', 'Ici, on cause local'), h('div.small.muted', `${fanPack().p.lang[0].toUpperCase() + fanPack().p.lang.slice(1)} · « ${fanPack().p.hello} »`)), icon('next', 16)),
-        h('dl.lex', fanPack().p.words.map(([w, d]) => [h('dt', w), h('dd', d)])), h('p.tiny.muted.mt-s', 'L\'app glisse ces mots dans ses messages : rappels, pronos enregistrés, résultats. Une expression sonne faux ? Dis-le à l\'administrateur, le lexique se corrige.')) : null]
-      : h('div.card.hl', h('h3', 'Choisis ton club'), h('p.small.muted.mt-s', `Bonus supporter : ${pts(c.fanBonus)} points sur chaque score exact de ton club. Et un derby à ${c.derbyStake} points chaque fois qu'il croise le club d'un pote.`), h('button.btn.block.mt', { onclick: () => favTeamSheet(refresh) }, 'Choisir mon club de cœur')),
-    h('div.sect', h('h2', 'Mes cliques'), h('span.small.muted', `${st.leagues.length}/${c.maxLeaguesPerUser}`)),
-    st.leagues.length ? h('div.list', st.leagues.map((l) => row(h('span', { style: { fontSize: '22px' } }, l.id === S.league ? '✅' : '👥'), l.name, `${plural(l.size, 'joueur')}${l.prize ? ' · 🏆 ' + l.prize : ''}`, icon('next', 16), { href: `#/clique/${l.id}`, onclick: () => setLeague(l.id) }))) : h('div.card.small.muted', 'Tu joues pour l\'instant dans la compétition globale. Crée une clique pour défier tes potes.'),
-    h('div.row.gap.mt-s', h('button.btn.sm.grow', { onclick: createLeagueSheet }, icon('plus', 16), 'Créer une clique'), h('button.btn.sm.ghost.grow', { onclick: joinLeagueSheet }, 'J\'ai un code')),
-    h('div.sect', h('h2', 'La saison')),
-    h('div.list', row(icon('chart', 20), 'Stats Ligue 1', 'Classement, forme, domicile et extérieur, tendances', icon('next', 16), { href: '#/stats' }), row(h('span', { style: { fontSize: '22px' } }, '🔮'), 'Paris de saison', st.seasonLocked ? 'Verrouillés : suis tes points' : st.seasonBetsDone ? 'Remplis. Modifiables jusqu\'à la date limite' : 'À remplir : podium, relégables, buteur…', st.seasonBetsDone || st.seasonLocked ? icon('next', 16) : h('span.chip.coral', 'À faire'), { href: '#/saison' }),
-      row(h('span', { style: { fontSize: '22px' } }, '📖'), 'Règles et barème', 'Points, bonus, malus, espionnage, derbys, duels', icon('next', 16), { href: '#/regles' })),
-    h('div.sect', h('h2', 'Notifications')),
-    h('div.card', h('div.row.gap', h('div.grow', h('b', PUSH_TXT[ps][0]), h('div.small.muted', PUSH_TXT[ps][1])), ps === 'on' || ps === 'off' ? sw(ps === 'on', async (v) => { try { if (v) { await enablePush(); toast('Notifications activées', 'ok'); } else await disablePush(); } catch (e) { fail(e); } refresh(); }, 'Notifications sur cet appareil') : null),
-      ps === 'on' ? h('button.btn.sm.ghost.mt', { onclick: () => api('/push/test', { method: 'POST' }).then(() => toast('Notification de test envoyée', 'ok')).catch(fail) }, 'Envoyer un test') : null,
-      ps === 'install' && isIos() ? h('p.tiny.muted.mt-s', 'Apple n\'autorise les notifications web que pour les apps ajoutées à l\'écran d\'accueil (iOS 16.4 ou plus récent).') : null),
-    h('div.list.mt-s', Object.entries(st.notifTypes).map(([k, label]) => row(null, label, NOTIF_SUB[k], sw(prefs[k] !== false, (v) => { prefs[k] = v; savePrefs(); }, label)))),
-    h('p.tiny.muted.mt-s', 'Ces réglages valent pour tous tes appareils. Une notification coupée reste lisible dans la cloche.'),
-    h('div.sect', h('h2', 'Réglages')),
-    h('div.list', row(icon('time', 20), 'Widget iPhone', 'Le prochain prono sur ton écran d\'accueil', icon('next', 16), { onclick: widget }), row(icon('lock', 20), 'Mot de passe', null, icon('next', 16), { onclick: password }),
-      me.isAdmin ? row(icon('gear', 20), 'Administration', 'Résultats, cotes, diffuseurs, joueurs', icon('next', 16), { href: '#/admin' }) : null),
-    h('button.btn.block.line.mt', { onclick: async () => { await api('/auth/logout', { method: 'POST' }).catch(() => {}); location.href = '/'; } }, 'Me déconnecter'),
-    h('button.btn.block.mt-s', { style: { background: 'none', color: 'var(--mu)', fontWeight: 500, fontSize: '14px' }, onclick: () => sheet('Supprimer mon compte', (close) => { const pw = h('input.input', { type: 'password', required: true, autocomplete: 'current-password' }); return h('form', { onsubmit: async (e) => { e.preventDefault(); try { await api('/profile', { method: 'DELETE', body: { password: pw.value } }); close(); location.href = '/'; } catch (err) { fail(err); } } }, h('p.small.muted', 'Ton compte, tes pronos et tes points sont effacés définitivement. Les cliques que tu as créées sont confiées à un autre membre.'), field('Confirme avec ton mot de passe', pw), h('button.btn.block.danger', { type: 'submit' }, 'Supprimer définitivement')); }) }, 'Supprimer mon compte'),
-    h('p.tiny.muted.center.mt', 'Cliquebet est un jeu de pronostics gratuit entre amis, sans mise d\'argent. Les cotes sont affichées à titre indicatif.'));
+    top('Mon profil', { back: true, right: bell() }),
+    h('div.me-head', h('button', { type: 'button', onclick: profile, 'aria-label': 'Modifier mon pseudo ou ma photo' }, avatar(null, 64, me.id)), h('div.grow', h('h1', me.username), h('p', st.global.rank ? `${nth(st.global.rank)} sur ${num(st.global.players)} joueurs` : `${num(st.global.players)} joueurs`)), h('div.me-pts', h('b', st.global.total || 0), h('span', 'points'))),
+    days.length ? h('section', h('div.sect', h('h2', 'Tes points par journée'), h('span.small.muted', `${avg.toFixed(1).replace('.', ',')} en moyenne`)),
+      h('div.cols', { role: 'img', 'aria-label': `Points de la journée ${days[0][0]} à la journée ${days[days.length - 1][0]} : ${days.map((d) => d[1]).join(', ')}` }, days.map(([, v]) => h('div' + (v === top_ ? '.on' : ''), h('b', v), h('i', { style: { height: `${Math.max(2, (Math.max(0, v) / top_) * 92)}px` } })))),
+      h('div.row.between.small.muted', h('span', `J${days[0][0]}`), h('span', `J${days[days.length - 1][0]}`))) : null,
+    h('div.trio', h('div', h('b', P ? P.exact + P.upset : 0), h('span', 'scores exacts')), h('div', h('b', P && P.played ? `${Math.round(((P.played - P.miss) / P.played) * 100)} %` : '–'), h('span', 'de bons pronos')),
+      aw ? h('a', { href: '#/medailles' }, h('b', `${aw.medals.filter((m) => m.tier).length}/${aw.medals.length}`), h('span', 'médailles')) : null),
+    me.favTeam ? h('div.fan-row', badge(me.favTeam, 46), h('a.grow', { href: `#/equipe/${me.favTeam}` }, h('b', 'Mode supporter'), h('div.small.muted', fan ? `${fanPack().cry} ${pts(c.fanBonus)} points sur ses scores exacts` : `L'app passe aux couleurs de ${S.teams.get(me.favTeam).name}`)), fanPack() ? sw(fanOn(), (v) => { try { localStorage.setItem('cb_fan', v ? 'on' : 'off'); } catch { /* ignore */ } applyFan(); refresh(); }, 'Mode supporter') : null)
+      : h('div.note', h('b', 'Choisis ton club de cœur'), h('p', `${pts(c.fanBonus)} points sur chaque score exact de ton club, et un derby à ${c.derbyStake} points quand il croise le club d'un pote.`), h('button.btn.block.mt', { onclick: () => favTeamSheet(refresh) }, 'Choisir mon club')),
+    h('div.list.plain',
+      row(null, 'Notifications', ps === 'on' ? 'Rappel 2 h avant un match sans prono' : PUSH_TXT[ps][0], go_, { onclick: notifs }),
+      row(null, 'Paris de saison', st.seasonLocked ? 'Verrouillés : suis tes points' : st.seasonBetsDone ? 'Remplis. Modifiables jusqu\'à la date limite' : 'À remplir : podium, relégués, buteur', st.seasonBetsDone || st.seasonLocked ? icon('next', 16) : h('span.hot', 'À faire'), { href: '#/saison' }),
+      row(null, 'Règles et barème', '1, 2, 3 ou 5 points par match', icon('next', 16), { href: '#/regles' }),
+      row(null, 'Mes cliques', `${st.leagues.length ? plural(st.leagues.length, 'clique') : 'Aucune clique'}. En créer une ou en rejoindre une`, icon('next', 16), { onclick: () => pickLeague(refresh) }),
+      row(null, 'Mon compte', 'Pseudo, photo, mot de passe, widget', icon('next', 16), { onclick: account }),
+      me.isAdmin ? row(null, 'Administration', 'Résultats, cotes, diffuseurs, joueurs', icon('next', 16), { href: '#/admin' }) : null),
+    fan && fan.p ? h('details.more', h('summary', h('span', `Le parler du coin : « ${fan.p.hello} »`), icon('down', 18)), h('dl.lex', fan.p.words.map(([w, d]) => [h('dt', w), h('dd', d)])), h('p.small.muted.mt-s', 'L\'app glisse ces mots dans ses messages : rappels, pronos enregistrés, résultats.')) : null,
+    h('p.small.muted.center.mt', 'Jeu de pronostics gratuit entre amis, sans mise d\'argent. Les cotes sont affichées à titre indicatif.'));
 }
 
 // --- Paris de saison -----------------------------------------------------------
@@ -144,14 +147,14 @@ export async function seasonPage({ refresh }) {
         h('tbody', s.all.map((u) => { const b = u.bets || { relegated: [] }; return h('tr' + (u.userId === S.me.id ? '.me' : ''), h('td', h('span.row.gap-s', avatar(u.emoji, 22, u.userId), h('span.ellip', { style: { maxWidth: '80px' } }, u.name))), h('td', tn(b.champion)), h('td', tn(b.second)), h('td', tn(b.third)), h('td', (b.relegated || []).map(tn).join(' ')), h('td', tn(b.flop)), h('td', tn(b.surprise)), h('td.strong', u.score ? u.score.total : 0)); })))),
         seasonHint = h('p.tiny.muted.center', { hidden: true, style: { padding: '6px 0 4px' } }, '← Fais glisser le tableau pour voir toutes les colonnes →')),
       // Pseudo au-dessus, buteur et passeur en dessous : rien ne se chevauche sur un petit écran
-      h('div.list.mt-s', s.all.filter((u) => u.bets && (u.bets.scorer || u.bets.assist)).map((u) => h('div.li', avatar(u.emoji, 28, u.userId), h('div.grow', h('div.small.ellip', u.name), h('div.tiny.muted', `⚽ ${u.bets.scorer || '–'} · 🎯 ${u.bets.assist || '–'}`)))))]
+      h('div.list.mt-s', s.all.filter((u) => u.bets && (u.bets.scorer || u.bets.assist)).map((u) => h('div.li', avatar(u.emoji, 28, u.userId), h('div.grow', h('div.small.ellip', u.name), h('div.tiny.muted', `Buteur : ${u.bets.scorer || '–'}. Passeur : ${u.bets.assist || '–'}`)))))]
       : S.league && !s.locked ? h('p.small.muted.center.mt', 'Les paris de ta clique seront dévoilés au verrouillage.') : null);
 }
 
 // --- Règles ------------------------------------------------------------------
 export async function rulesPage() {
   const c = S.state.config, P = c.seasonPoints;
-  const rule = (emoji, title, ...text) => h('div.card.mt-s', h('div.row.gap', h('span', { style: { fontSize: '26px' } }, emoji), h('div.grow', h('b', title), text.map((t) => h('p.small.muted', { style: { marginTop: '4px' } }, t)))));
+  const rule = (title, ...text) => h('div.rule', h('b', title), text.map((t) => h('p', t)));
   const scale = (p, label, ex, cls) => h('div.row.gap', { style: { padding: '8px 0' } }, h('span.pick.' + cls, h('b', `${p} pt${p > 1 ? 's' : ''}`)), h('div.grow', h('div', label), h('div.tiny.muted', ex)));
   return h('div',
     top('Règles du jeu', { back: '#/moi' }),
@@ -159,32 +162,32 @@ export async function rulesPage() {
       scale(1, 'Bon résultat', 'Tu avais mis 1-0 ou 3-0 : le bon vainqueur.', 'k-result'), scale(2, 'Bon écart', 'Tu avais mis 1-0 ou 3-2 : le bon vainqueur avec le bon écart de buts. Un nul trouvé sans le score exact vaut aussi 2.', 'k-diff'),
       scale(3, 'Score exact', 'Tu avais mis 2-1.', 'k-exact'), scale(5, 'Score exact contre la cote', `Tu as le score exact et la cote de ce résultat était d'au moins ${String(c.upsetOdds.toFixed(2)).replace('.', ',')}.`, 'k-upset')),
     c.daringOdds || c.wildGoals ? h('div.sect', h('h2', 'Les paris osés paient')) : null,
-    c.daringOdds ? rule('🎲', 'Prime d\'audace', `Tu annonces le bon vainqueur (ou le nul) alors que sa cote était d'au moins ${String(c.daringOdds.toFixed(2)).replace('.', ',')} : +1 point, en plus de tes points.${c.daringOdds2 ? ` Cote d'au moins ${String(c.daringOdds2.toFixed(2)).replace('.', ',')} : +2 points.` : ''} Le score exact contre la cote vaut déjà 5 points${c.daringOdds2 ? ` (et 6 à partir de ${String(c.daringOdds2.toFixed(2)).replace('.', ',')})` : ''}. La prime n'est pas doublée par le bonus ×2 et ne s'applique pas à un prono changé à la mi-temps.`) : null,
-    c.wildGoals ? rule('🤯', 'Score fou', `Tu trouves le score exact d'un match à ${c.wildGoals} buts ou plus (3-2, 4-1, 3-3…) : +1 point.`) : null,
+    c.daringOdds ? rule('Prime d\'audace', `Tu annonces le bon vainqueur (ou le nul) alors que sa cote était d'au moins ${String(c.daringOdds.toFixed(2)).replace('.', ',')} : +1 point, en plus de tes points.${c.daringOdds2 ? ` Cote d'au moins ${String(c.daringOdds2.toFixed(2)).replace('.', ',')} : +2 points.` : ''} Le score exact contre la cote vaut déjà 5 points${c.daringOdds2 ? ` (et 6 à partir de ${String(c.daringOdds2.toFixed(2)).replace('.', ',')})` : ''}. La prime n'est pas doublée et ne s'applique pas à un prono changé à la mi-temps.`) : null,
+    c.wildGoals ? rule('Score fou', `Tu trouves le score exact d'un match à ${c.wildGoals} buts ou plus (3-2, 4-1, 3-3…) : +1 point.`) : null,
     h('div.sect', h('h2', 'Tes jokers')),
-    rule('⚡', `Bonus ×2 : ${c.bonusPerMatchday} par journée`, 'Posé sur un match, il double tes points si tu trouves le score exact (6 ou 10 points). Sinon, il ne change rien.'),
-    rule('💣', `Malus : ${c.malusPerMatchday} par journée`, `Si tu trouves le score exact du match où tu l'as posé, tous les autres membres de ta clique perdent ${c.malusPenalty} points. Il ne joue qu'entre vous, pas dans la compétition globale.`),
-    c.halftimeChange ? rule('🔄', 'Coaching de mi-temps : 1 par journée', 'Pendant la mi-temps d\'un match, tu peux changer ton prono sur ce match, une seule fois sur toute la journée. Il faut avoir pronostiqué avant le coup d\'envoi. Ton bonus ×2 et ton malus restent posés. Un prono changé à la pause rapporte 3 points au plus pour le score exact (jamais les 5 points « contre la cote »), et ta clique est prévenue.') : null,
-    rule('🕵️', `Espionnage : ${c.spiesPerSeason} par saison`, 'Vois avant le coup d\'envoi tous les pronos d\'un joueur de ta clique sur une journée. Lui ne le saura pas.'),
+    rule(`Doubler : ${c.bonusPerMatchday} matchs par journée`, 'Sur un match doublé, tes points comptent deux fois si tu trouves le score exact (6 ou 10 points). Sinon, rien ne change.'),
+    rule(`Piéger : ${c.malusPerMatchday} match par journée`, `Si tu trouves le score exact du match que tu as piégé, tous les autres membres de ta clique perdent ${c.malusPenalty} points. Le piège ne joue qu'entre vous, pas dans la compétition globale.`),
+    c.halftimeChange ? rule('Coaching de mi-temps : 1 par journée', 'Pendant la mi-temps d\'un match, tu peux changer ton prono sur ce match, une seule fois sur toute la journée. Il faut avoir pronostiqué avant le coup d\'envoi. Ton match doublé et ton piège restent posés. Un prono changé à la pause rapporte 3 points au plus pour le score exact (jamais les 5 points « contre la cote »), et ta clique est prévenue.') : null,
+    rule(`Espionnage : ${c.spiesPerSeason} par saison`, 'Vois avant le coup d\'envoi tous les pronos d\'un joueur de ta clique sur une journée. Lui ne le saura pas.'),
     h('div.sect', h('h2', 'Ce qui rend ta clique unique')),
-    rule('❤️', 'Club de cœur', `Choisis ton club une fois pour la saison : chaque score exact sur un de ses matchs te rapporte ${pts(c.fanBonus)} points.`),
-    rule('🔥', 'Derby de clochers', `Quand ton club de cœur affronte celui d'un membre de ta clique, celui qui fait le meilleur prono sur ce match prend ${c.derbyStake} points à l'autre. À plusieurs supporters par club, on compare la moyenne des deux camps.`),
-    rule('🎨', 'Mode supporter', 'Une fois ton club de cœur choisi, l\'app s\'habille à ses couleurs et parle sa langue : surnoms, cri de ralliement, stade, nom des grandes affiches. Tes rappels et le coach IA suivent aussi. Tu peux le couper dans Moi.'),
-    rule('🍺', 'Paris de potes', 'Parie une bière, un kebab, un repas ou une corvée avec un membre de ta clique, sur un match ou sur toute la journée. Il doit accepter avant le coup d\'envoi. Celui qui marque le moins de points régale, et la dette reste sur l\'ardoise jusqu\'à ce que le gagnant la déclare réglée. Aucun argent ne passe par l\'app.'),
-    rule('⚔️', 'Championnat des duels', 'Chaque journée, tu affrontes un membre de ta clique : le meilleur total de la journée gagne (3 points la victoire, 1 le nul). Un deuxième classement, en plus des points, qui garde tout le monde en course jusqu\'au bout.'),
-    rule('📺', 'Je regarde le match', 'Pendant un match, dis à ta clique où tu le regardes : devant la télé, au stade ou au bar. Tu vois qui est devant le même match que toi.'),
-    rule('⏱️', 'Synchro télé, zéro spoiler', 'Ta télé a du retard sur le direct ? Indique la minute et la seconde affichées à l\'écran : l\'app se cale dessus. Score, fil du match et notifications de but arrivent quand ta télé les montre, pas avant. Le verrouillage des pronos, lui, reste à l\'heure réelle du coup d\'envoi.'),
-    rule('🏅', 'Statut et médailles', 'Chaque palier de médaille (bronze, argent, or, platine) vaut une étoile. Les étoiles font monter ton statut, de Recrue à Légende de la clique. Scores exacts, paris osés, séries sans oubli, duels, paris de potes tenus, matchs regardés : tout compte. Ta vitrine est dans Moi, et ta clique la voit sur ton profil.'),
-    rule('📊', 'Ma journée en chiffres', 'Après chaque journée, le bilan te donne ton titre du week-end et tes stats : pronos gagnants, exacts, osés, ratés, oubliés, duels. Une carte prête à partager en story met en avant ce que tu as réussi.'),
-    rule('🤖', 'Le Coach joue aussi', 'L\'algorithme de l\'app pose son prono sur chaque match, dévoilé au coup d\'envoi. Bats la machine.'),
-    rule('🗞️', 'La Gazette', 'Après chaque journée, le journal de ta clique raconte les exploits et les naufrages. À partager dans votre groupe.'),
+    rule('Club de cœur', `Choisis ton club une fois pour la saison : chaque score exact sur un de ses matchs te rapporte ${pts(c.fanBonus)} points.`),
+    rule('Derby de clochers', `Quand ton club de cœur affronte celui d'un membre de ta clique, celui qui fait le meilleur prono sur ce match prend ${c.derbyStake} points à l'autre. À plusieurs supporters par club, on compare la moyenne des deux camps.`),
+    rule('Mode supporter', 'Une fois ton club de cœur choisi, l\'app s\'habille à ses couleurs et parle sa langue : surnoms, cri de ralliement, stade, nom des grandes affiches. Tes rappels et le coach IA suivent aussi. Tu peux le couper dans ton profil.'),
+    rule('Paris de potes', 'Parie une bière, un kebab, un repas ou une corvée avec un membre de ta clique, sur un match ou sur toute la journée. Il doit accepter avant le coup d\'envoi. Celui qui marque le moins de points régale, et la dette reste sur l\'ardoise jusqu\'à ce que le gagnant la déclare réglée. Aucun argent ne passe par l\'app.'),
+    rule('Championnat des duels', 'Chaque journée, tu affrontes un membre de ta clique : le meilleur total de la journée gagne (3 points la victoire, 1 le nul). Un deuxième classement, en plus des points, qui garde tout le monde en course jusqu\'au bout.'),
+    rule('Je regarde le match', 'Pendant un match, dis à ta clique où tu le regardes : devant la télé, au stade ou au bar. Tu vois qui est devant le même match que toi.'),
+    rule('Synchro télé, zéro spoiler', 'Ta télé a du retard sur le direct ? Indique la minute et la seconde affichées à l\'écran : l\'app se cale dessus. Score, fil du match et notifications de but arrivent quand ta télé les montre, pas avant. Le verrouillage des pronos, lui, reste à l\'heure réelle du coup d\'envoi.'),
+    rule('Statut et médailles', 'Chaque palier de médaille (bronze, argent, or, platine) vaut une étoile. Les étoiles font monter ton statut, de Recrue à Légende de la clique. Scores exacts, paris osés, séries sans oubli, duels, paris de potes tenus, matchs regardés : tout compte. Ta vitrine est dans ton profil, et ta clique la voit sur ton profil.'),
+    rule('Ma journée en chiffres', 'Après chaque journée, le bilan te donne ton titre du week-end et tes stats : pronos gagnants, exacts, osés, ratés, oubliés, duels. Une carte prête à partager en story met en avant ce que tu as réussi.'),
+    rule('Le Coach joue aussi', 'L\'algorithme de l\'app pose son prono sur chaque match, dévoilé au coup d\'envoi. Bats la machine.'),
+    rule('La Gazette', 'Après chaque journée, le journal de ta clique raconte les exploits et les naufrages. À partager dans votre groupe.'),
     h('div.sect', h('h2', 'Le secret des pronos')),
-    rule('🔒', 'Jusqu\'au coup d\'envoi', 'Tu peux modifier ton prono jusqu\'à la seconde du coup d\'envoi. Ensuite il est verrouillé et tous les pronos de la clique sont dévoilés en direct.'),
+    rule('Jusqu\'au coup d\'envoi', 'Tu peux modifier ton prono jusqu\'à la seconde du coup d\'envoi. Ensuite il est verrouillé et tous les pronos de la clique sont dévoilés en direct.'),
     h('div.sect', h('h2', 'Paris de saison')),
     h('div.card', h('table.t', h('tbody', [['Champion', P.champion], ['2e', P.second], ['3e', P.third], ['Sur le podium, mauvaise place', P.podium_misplaced], ['Chaque relégable trouvé', P.relegated], ['Meilleur buteur', P.scorer], ['Meilleur passeur', P.assist], ['Flop de la saison', P.flop], ['Surprise de la saison', P.surprise]].map(([l, p]) => h('tr', h('td', l), h('td.strong', `${p} pts`)))))),
     h('div.sect', h('h2', 'Classements')),
-    rule('🌍', 'Compétition Cliquebet', 'Tous les joueurs y participent avec leurs points de pronos, de bonus, de club de cœur et de paris de saison. Malus, derbys et duels ne comptent que dans ta clique.'),
-    rule('🏆', 'Départage', 'À égalité de points : le plus de scores exacts, puis le plus de bons écarts et bons résultats.'),
+    rule('Compétition Cliquebet', 'Tous les joueurs y participent avec leurs points de pronos, de bonus, de club de cœur et de paris de saison. Pièges, derbys et duels ne comptent que dans ta clique.'),
+    rule('Départage', 'À égalité de points : le plus de scores exacts, puis le plus de bons écarts et bons résultats.'),
     h('p.tiny.muted.center.mt', 'Jeu gratuit, sans mise d\'argent. La cagnotte d\'une clique sert à offrir le lot du gagnant et passe par le service que vous choisissez.'));
 }
 
@@ -194,14 +197,14 @@ export async function notifsPage() {
   if (S.state.unread) { api('/notifications/read', { method: 'POST' }).catch(() => {}); S.state.unread = 0; }
   return h('div', top('Notifications', { back: true, right: h('a.icon-btn', { href: '#/moi', 'aria-label': 'Régler les notifications' }, icon('gear', 22)) }),
     r.items.length ? h('div.list', r.items.map((n) => h('a.li', { href: n.url && n.url.startsWith('/#') ? n.url.slice(1) : '#/pronos', style: { alignItems: 'flex-start' } }, h('span', { style: { width: '8px', height: '8px', borderRadius: '50%', background: n.read ? 'transparent' : 'var(--volt)', marginTop: '7px', flex: 'none' } }),
-      h('div.grow', h('b', n.title), h('div.small.muted', { style: { whiteSpace: 'pre-line' } }, n.body), h('div.tiny.muted', { style: { marginTop: '4px' } }, `${shortDate(n.createdAt)} · ${hhmm(n.createdAt)}`)))))
-      : empty('🔔', 'Rien pour l\'instant', 'Rappels avant les matchs, buts, points marqués et bilan de journée arrivent ici.'));
+      h('div.grow', h('b', plain(n.title)), h('div.small.muted', { style: { whiteSpace: 'pre-line' } }, String(n.body || '').split('\n').map(plain).join('\n')), h('div.tiny.muted', { style: { marginTop: '4px' } }, `${shortDate(n.createdAt)} · ${hhmm(n.createdAt)}`)))))
+      : empty(null, 'Rien pour l\'instant', 'Rappels avant les matchs, buts, points marqués et bilan de journée arrivent ici.'));
 }
 
 // --- Administration ----------------------------------------------------------------
 let aTab = 'matches', aDay = null;
 export async function adminPage({ refresh }) {
-  if (!S.me.isAdmin) return h('div', top('Administration', { back: '#/moi' }), empty('🔒', 'Réservé à l\'administrateur'));
+  if (!S.me.isAdmin) return h('div', top('Administration', { back: '#/moi' }), empty(null, 'Réservé à l\'administrateur'));
   const o = await api('/admin/overview');
   aDay = aDay || S.state.currentMatchday;
   const put = async (url, body, msg, method = 'PUT') => { try { const r = await api(url, { method, body }); toast(msg || 'Enregistré', 'ok'); await loadState(); refresh(); return r; } catch (e) { fail(e); } };

@@ -3,6 +3,7 @@
 // xG estimé, modèle de probabilités (Poisson) et espérance de points pour chaque score possible.
 const { get, all } = require('./db');
 const { basePoints } = require('./scoring');
+const scoreOdds = require('./score-odds');
 
 let cache = { key: null, model: null };
 
@@ -259,6 +260,9 @@ function predict(M, homeId, awayId, odds, cfg) {
     if (i > 0 && j > 0) btts += p;
     cells.push({ h: i, a: j, p });
   }
+  // Probabilité de chaque score : cotes, modèle et matchs comparables croisés (server/score-odds.js)
+  const so = scoreOdds.scores(lh, la, marketProbs(odds), scoreMatrix);
+  for (const c of cells) c.p = so.p[c.h][c.a];
   // Espérance de points de chaque prono, avec le barème de la clique (1 / 2 / 3 / 5)
   const o = odds && odds.home ? odds : null;
   const upset = cfg ? cfg.upsetOdds : 4;
@@ -266,7 +270,7 @@ function predict(M, homeId, awayId, odds, cfg) {
   for (let i = 0; i <= 5; i++) for (let j = 0; j <= 5; j++) {
     let ep = 0;
     for (const c of cells) ep += c.p * basePoints(i, j, c.h, c.a, o, upset).pts;
-    picks.push({ h: i, a: j, ep, p: round(mx[i][j], 3) });
+    picks.push({ h: i, a: j, ep, p: round(so.p[i][j], 3) });
   }
   picks.sort((x, y) => (y.ep - x.ep) || (y.p - x.p));
   // On propose le meilleur prono, puis le meilleur de chaque issue (victoire, nul, défaite), puis le suivant plausible
@@ -282,6 +286,8 @@ function predict(M, homeId, awayId, odds, cfg) {
     over25: round(o25, 3), btts: round(btts, 3),
     topScores: cells.sort((x, y) => y.p - x.p).slice(0, 6).map((c) => ({ h: c.h, a: c.a, p: round(c.p, 3) })),
     picks: best.slice(0, 4),
+    // Grille complète, en pour mille ; `seen` : combien de fois le score est tombé sur les `similar` matchs comparables
+    grid: so.p.map((row) => row.map((v) => Math.round(v * 1000))), seen: so.seen, similar: so.similar, fromMarket: so.market,
   };
 }
 

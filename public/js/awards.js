@@ -1,4 +1,5 @@
 // Statut, médailles et stats de journée : la carrière du joueur, à montrer aux potes.
+import { crestSvg } from './brand.js';
 import { S, api, h, icon, toast, fail, sheet, badge, tile, nth, num, pts } from './lib.js';
 import { top } from './app.js';
 import { shareMedal, shareDayStats } from './share.js';
@@ -10,7 +11,7 @@ const day = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric',
 // La médaille : un disque métal selon le palier (bronze, argent, or, platine), grisé tant qu'elle n'est pas débloquée
 export function medal(m, size = 72) {
   const cls = !m.tier ? 't0' : m.tiers.length === 1 || (typeof m.tiers === 'number' && m.tiers === 1) ? 't3' : 't' + m.tier;
-  return h('span.medal.' + cls, { style: { '--sz': size + 'px' }, role: 'img', 'aria-label': `${m.name}${m.tier ? ` : ${m.tierName}` : ' : à débloquer'}` }, h('span', m.emoji));
+  return h('span.medal.' + cls, { style: { '--sz': size + 'px' }, role: 'img', 'aria-label': `${m.name}${m.tier ? ` : ${m.tierName}` : ' : à débloquer'}` }, h('span', { html: crestSvg(Math.round(size * 0.46)) }));
 }
 
 function medalSheet(m, status) {
@@ -31,11 +32,11 @@ const cell = (m, status) => h('button.medal-cell' + (m.tier ? '' : '.off'), { ty
 function statusCard(st, streak) {
   const from = st.ladder[st.level - 1].at, to = st.next ? st.next.at : st.max;
   return h('div.card.hl.status',
-    h('div.row.gap', h('span.status-emoji', st.emoji), h('div.grow', h('div.tiny.muted', `STATUT · NIVEAU ${st.level}/${st.levels}`), h('h2', st.name), h('div.small.muted', `${st.stars} étoile${st.stars > 1 ? 's' : ''} sur ${st.max}`))),
+    h('div.row.gap', h('span.status-emoji', st.level), h('div.grow', h('div.tiny.muted', `Statut, niveau ${st.level} sur ${st.levels}`), h('h2', st.name), h('div.small.muted', `${st.stars} étoile${st.stars > 1 ? 's' : ''} sur ${st.max}`))),
     h('i.prog.big', h('i', { style: { width: Math.min(100, ((st.stars - from) / Math.max(1, to - from)) * 100) + '%' } })),
-    h('p.small.mt-s', st.next ? `Encore ${st.next.missing} étoile${st.next.missing > 1 ? 's' : ''} pour passer ${st.next.emoji} ${st.next.name}. Chaque palier de médaille vaut une étoile.` : 'Le sommet. Il ne reste qu\'à compléter la vitrine.'),
-    h('div.ladder', st.ladder.map((s, i) => h('span' + (i < st.level ? '.on' : ''), { title: `${s.name} : ${s.at} étoiles` }, s.emoji))),
-    streak > 1 ? h('p.small.mt-s', `🔥 Série en cours : ${streak} journées sans oublier un prono.`) : null);
+    h('p.small.mt-s', st.next ? `Encore ${st.next.missing} étoile${st.next.missing > 1 ? 's' : ''} pour passer ${st.next.name}. Chaque palier de médaille vaut une étoile.` : 'Le sommet. Il ne reste qu\'à compléter la vitrine.'),
+    h('div.ladder', st.ladder.map((s, i) => h('span' + (i < st.level ? '.on' : ''), { title: `${s.name} : ${s.at} étoiles` }, i + 1))),
+    streak > 1 ? h('p.small.mt-s', `Série en cours : ${streak} journées sans oublier un prono.`) : null);
 }
 
 export async function awardsPage() {
@@ -57,7 +58,7 @@ export async function awardsPage() {
 export async function medalStrip(userId) {
   const b = await api(`/awards/of/${userId}`).catch(() => null);
   if (!b) return null;
-  return h('div.card.mt', h('div.row.gap-s', h('span', { style: { fontSize: '26px' } }, b.status.emoji), h('div.grow', h('b', b.status.name), h('div.tiny.muted', `Niveau ${b.status.level} · ${b.status.stars} étoile${b.status.stars > 1 ? 's' : ''}`)),
+  return h('div.card.mt', h('div.row.gap-s', h('span.status-emoji.sm', b.status.level), h('div.grow', h('b', b.status.name), h('div.tiny.muted', `Niveau ${b.status.level} · ${b.status.stars} étoile${b.status.stars > 1 ? 's' : ''}`)),
     userId === S.me.id ? h('a.btn.sm.ghost', { href: '#/medailles' }, 'Ma vitrine') : null),
     b.medals.length ? h('div.row.gap-s.wrap.mt-s', b.medals.map((m) => h('span', { title: `${m.name} : ${m.tierName}` }, medal({ ...m, tiers: Array(m.tiers).fill(0) }, 40)))) : null);
 }
@@ -75,16 +76,16 @@ export function dayStatsBlock(st, r) {
     tile(st.forgotten, st.forgotten > 1 ? 'pronos oubliés' : 'prono oublié', st.forgotten ? 'coral' : ''),
     st.duel ? tile(`${st.duel.won}/${st.duel.won + st.duel.lost + st.duel.draw}`, st.duel.won > 1 ? 'duels gagnés' : 'duel gagné') : null,
     st.wagers ? tile(`${st.wagers.won}/${st.wagers.won + st.wagers.lost + st.wagers.draw}`, 'paris de potes gagnés') : null,
-    st.bonus ? tile(st.bonus, 'bonus ×2 réussi' + (st.bonus > 1 ? 's' : '')) : null,
-    st.coached ? tile(st.coaching ? '✓' : '✗', 'coaching de mi-temps') : null,
+    st.bonus ? tile(st.bonus, st.bonus > 1 ? 'doublés réussis' : 'doublé réussi') : null,
+    st.coached ? tile(st.coaching ? 'Oui' : 'Non', 'coaching payant') : null,
     st.watched ? tile(st.watched, st.watched > 1 ? 'matchs regardés' : 'match regardé') : null,
     st.app && st.app.days ? tile(st.app.days, `jour${st.app.days > 1 ? 's' : ''} sur l'app`) : null,
   ].filter(Boolean);
   const b = st.best;
   return [h('div.sect', h('h2', 'Ma journée en chiffres'), st.rank && st.players ? h('span.small.muted', `${nth(st.rank)} sur ${num(st.players)}`) : null),
-    st.title ? h('div.card.persona', h('span.persona-emoji', st.title.emoji), h('div.grow', h('div.tiny.muted', 'TON TITRE DE LA JOURNÉE'), h('h2', st.title.name), h('div.small.muted', st.title.why))) : null,
+    st.title ? h('div.persona', h('div.grow', h('div.small.muted', 'Ton titre de la journée'), h('h2', st.title.name), h('div.small.muted', st.title.why))) : null,
     h('div.tiles.mt-s', tiles_),
-    b ? h('a.card.row.gap-s.mt-s', { href: `#/match/${st.matchday}/${b.matchId}/clique` }, h('span', '⭐'), badge(b.homeId, 24), badge(b.awayId, 24), h('div.grow', h('div.small', `Ton meilleur coup : ${S.teams.get(b.homeId).abbr} ${b.score} ${S.teams.get(b.awayId).abbr}`), h('div.tiny.muted', `prono ${b.home}-${b.away}${b.doubled ? ' ×2' : ''}${b.daring ? ' · prime d\'audace' : ''}${b.wild ? ' · score fou' : ''}`)), h('b', { style: { color: 'var(--volt)' } }, pts(b.pts))) : null,
+    b ? h('a.card.row.gap-s.mt-s', { href: `#/match/${st.matchday}/${b.matchId}/clique` }, badge(b.homeId, 24), badge(b.awayId, 24), h('div.grow', h('div.small', `Ton meilleur coup : ${S.teams.get(b.homeId).abbr} ${b.score} ${S.teams.get(b.awayId).abbr}`), h('div.tiny.muted', `prono ${b.home}–${b.away}${b.doubled ? ', doublé' : ''}${b.daring ? ', prime d\'audace' : ''}${b.wild ? ', score fou' : ''}`)), h('b', { style: { color: 'var(--volt)' } }, pts(b.pts))) : null,
     h('button.btn.block.mt', { onclick: () => shareDayStats(st, r).catch(fail) }, icon('share', 18), 'Partager mes stats de la journée')];
 }
 
@@ -96,10 +97,7 @@ export async function celebrate() {
     sessionStorage.setItem('cb_awards', String(Date.now()));
     const a = await api('/awards');
     if (!a.fresh || !a.fresh.length) return;
-    sheet(a.fresh.length > 1 ? 'Nouvelles médailles !' : 'Nouvelle médaille !', (close) => [
-      h('div.fresh', a.fresh.map((m) => h('div', medal(m, 96), h('b', m.name), h('span.small', { style: { color: 'var(--gold)' } }, m.tierName), h('span.tiny.muted', m.desc)))),
-      h('p.center.small.muted.mt', `${a.status.emoji} ${a.status.name} · ${a.status.stars} étoile${a.status.stars > 1 ? 's' : ''}${a.status.next ? ` · encore ${a.status.next.missing} pour ${a.status.next.name}` : ''}`),
-      h('div.row.gap.mt', h('button.btn.ghost.grow', { onclick: close }, 'Plus tard'), h('a.btn.grow', { href: '#/medailles', onclick: close }, 'Voir ma vitrine')),
-    ]);
-  } catch { /* pas grave : la vitrine reste accessible depuis l'onglet Moi */ }
+    // Un mot en bas de l'écran, jamais un panneau par-dessus les pronos
+    toast(a.fresh.length > 1 ? `${a.fresh.length} nouvelles médailles dans ta vitrine` : `Nouvelle médaille : ${a.fresh[0].name}`, 'ok');
+  } catch { /* pas grave : la vitrine reste accessible depuis le profil */ }
 }

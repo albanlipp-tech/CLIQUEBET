@@ -1,6 +1,6 @@
 # Cliquebet
 
-**Assume ton prono.** Une app de pronostics Ligue 1 pour ta clique : on pronostique chaque journée, on se parie des bières, on se chambre, et le classement tranche. Zéro argent dans l'app.
+**Ça se joue entre nous.** Une app de pronostics Ligue 1 pour ta clique : on pronostique chaque journée, on se parie des bières, on se chambre, et le classement tranche. Zéro argent dans l'app.
 
 Application web installable (PWA) : elle s'ouvre dans le navigateur et s'ajoute à l'écran d'accueil de l'iPhone ou d'Android comme une app.
 
@@ -8,6 +8,8 @@ Application web installable (PWA) : elle s'ouvre dans le navigateur et s'ajoute 
 
 - **Pronos journée par journée**, toutes les journées visibles jusqu'à la fin de saison. Modifiables jusqu'au coup d'envoi, verrouillés ensuite.
 - **Barème** : 1 pt bon vainqueur, 2 pts bon écart, 3 pts score exact, 5 pts score exact contre la cote. Tout est réglable dans l'admin.
+- **Saisie au clavier** : deux cases par match, le curseur avance tout seul d'un match à l'autre.
+- **Probabilité de chaque score**, affichée pendant la saisie : cotes des bookmakers, modèle de l'app et 10 312 matchs de Ligue 1 depuis 1993 (données [football-datasets](https://github.com/datasets/football-datasets), domaine public ; `scripts/build-score-history.js` les met à jour).
 - **Secret jusqu'au coup d'envoi**, puis les pronos de toute la clique s'affichent en direct.
 - **Jokers** : bonus ×2 (2 par journée), malus (−3 aux autres si tu as le score exact), 2 espionnages par saison.
 - **Cliques** privées avec code et lien d'invitation, et un **classement général** de tous les joueurs.
@@ -22,7 +24,7 @@ Application web installable (PWA) : elle s'ouvre dans le navigateur et s'ajoute 
 - **Cagnotte suivie** (qui a payé, souhait de lot) avec lien vers une cagnotte externe.
 - **Paris osés récompensés** : prime d'audace quand tu annonces un résultat à grosse cote, prime « score fou » sur un score exact à 5 buts ou plus.
 - **Coaching de mi-temps** : une fois par journée, tu changes un prono pendant la pause (le score exact est alors plafonné à 3 pts).
-- **Mode supporter** : l'app prend les couleurs de ton club de cœur et parle son parler local (lexique consultable dans Moi). Désactivable.
+- **Mode supporter** : l'app prend les couleurs de ton club de cœur et parle son parler local (lexique consultable dans le profil). À activer dans le profil.
 - **Écran de match en direct** : fil du match, momentum, stats, compositions, changements, cartons, météo au coup d'envoi, logo du diffuseur.
 - **Je regarde le match** : pointage télé / stade / bar visible par la clique.
 - **Synchro télé anti-spoiler** : tu indiques la minute et la seconde de ta télé, l'app retarde score, fil et notifications pour toi seul (jusqu'à 15 min).

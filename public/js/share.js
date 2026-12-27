@@ -1,6 +1,6 @@
 // Carte à partager (format story 1080×1920) : le bilan de la journée de la clique.
 import { S, toast, pts, nth } from './lib.js';
-import { drawLockup } from './brand.js';
+import { drawLockup, RING, HEART } from './brand.js';
 
 export async function shareCard(r, league) {
   await Promise.all([document.fonts.load('900 extra-condensed 80px Archivo'), document.fonts.load('600 40px Archivo')]).catch(() => {});
@@ -25,8 +25,8 @@ export async function shareCard(r, league) {
     x.beginPath(); x.roundRect(70, y, W - 140, 112, 14); x.fill();
     if (me) { x.fillStyle = '#FF4A12'; x.beginPath(); x.roundRect(70, y, 12, 112, 6); x.fill(); }
     x.fillStyle = u.rank === 1 ? '#FFC53D' : '#A0A3A9'; x.font = disp(64); x.textAlign = 'center'; x.fillText(u.rank, 150, y + 78);
-    x.font = '56px serif'; x.fillText(u.emoji || '⚽', 250, y + 76);
-    x.textAlign = 'left'; x.fillStyle = '#F1F0EC'; x.font = body(46, 700); x.fillText(u.name.slice(0, 16), 310, y + 73);
+    
+    x.textAlign = 'left'; x.fillStyle = '#F1F0EC'; x.font = body(46, 700); x.fillText(u.name.slice(0, 18), 220, y + 73);
     x.textAlign = 'right'; x.font = disp(76); x.fillStyle = me ? '#FF4A12' : '#F1F0EC'; x.fillText(pts(u.total), W - 110, y + 82);
     x.textAlign = 'left';
     y += 128;
@@ -37,8 +37,8 @@ export async function shareCard(r, league) {
   x.fillStyle = '#F1F0EC'; x.font = disp(84);
   x.fillText(first ? `${first.userId === S.me.id ? 'Je suis' : first.name + ' est'} en tête (${first.total} pts)` : '', 90, y + 96, W - 180);
   if (me && first && me.userId !== first.userId) { x.fillStyle = '#FF4A12'; x.font = disp(64, 700); x.fillText(`Moi : ${nth(me.rank)} sur ${r.league.general.length}, ${me.total} pts`, 90, y + 180, W - 180); }
-  if (r.coach) { x.fillStyle = '#A0A3A9'; x.font = body(36); x.fillText(`🤖 Le Coach (l'algorithme) : ${r.coach.total} pts sur la journée`, 90, y + 262, W - 180); }
-  x.fillStyle = '#F1F0EC'; x.font = disp(60, 700); x.fillText('ASSUME TON PRONO', 90, H - 190);
+  if (r.coach) { x.fillStyle = '#A0A3A9'; x.font = body(36); x.fillText(`Le Coach (l'algorithme) : ${r.coach.total} pts sur la journée`, 90, y + 262, W - 180); }
+  x.fillStyle = '#F1F0EC'; x.font = disp(60, 700); x.fillText('ÇA SE JOUE ENTRE NOUS', 90, H - 190);
   x.fillStyle = '#A0A3A9'; x.font = body(36); x.fillText(league ? `${location.host} · code ${league.code}` : location.host, 90, H - 120);
   const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
   const file = new File([blob], `cliquebet-j${r.matchday}.png`, { type: 'image/png' });
@@ -79,9 +79,8 @@ export async function shareDayStats(st, r) {
   x.fillStyle = '#A0A3A9'; x.font = FONT.body(40); x.fillText(`${S.me.username} · Journée ${st.matchday}${league ? ' · ' + league : ''}`, 90, 330, W - 180);
   let y = 470;
   if (st.title) {
-    x.font = '150px serif'; x.fillText(st.title.emoji, 80, y + 60);
-    x.fillStyle = '#F1F0EC'; x.font = '900 extra-condensed 148px Archivo, sans-serif'; x.fillText(st.title.name.toUpperCase(), 280, y, W - 370);
-    x.fillStyle = accent; x.font = FONT.body(42, 600); x.fillText(st.title.why, 286, y + 70, W - 376);
+    x.fillStyle = '#F1F0EC'; x.font = '900 extra-condensed 148px Archivo, sans-serif'; x.fillText(st.title.name.toUpperCase(), 90, y, W - 180);
+    x.fillStyle = accent; x.font = FONT.body(42, 600); x.fillText(st.title.why, 92, y + 70, W - 184);
     y += 190;
   }
   // Le gros chiffre
@@ -99,7 +98,7 @@ export async function shareDayStats(st, r) {
     st.duel && st.duel.won ? [st.duel.won, st.duel.won > 1 ? 'duels gagnés' : 'duel gagné'] : null,
     st.wagers && st.wagers.won ? [st.wagers.won, st.wagers.won > 1 ? 'paris de potes gagnés' : 'pari de potes gagné'] : null,
     st.rate != null && st.rate >= 50 ? [`${st.rate} %`, 'de réussite'] : null,
-    st.bonus ? [st.bonus, 'bonus ×2 réussi' + (st.bonus > 1 ? 's' : '')] : null,
+    st.bonus ? [st.bonus, st.bonus > 1 ? 'matchs doublés réussis' : 'match doublé réussi'] : null,
     st.coaching ? [st.coaching, 'coaching payant'] : null,
     st.watched ? [st.watched, st.watched > 1 ? 'matchs regardés' : 'match regardé'] : null,
     st.posted === st.matches ? [`${st.posted}/${st.matches}`, 'pronos posés'] : null,
@@ -118,7 +117,7 @@ export async function shareDayStats(st, r) {
     x.fillStyle = '#F1F0EC'; x.font = FONT.disp(72, 700); x.fillText(`${hn} ${b.score} ${an}`, 90, y + 104, W - 380);
     x.fillStyle = accent; x.textAlign = 'right'; x.font = FONT.disp(88); x.fillText(pts(b.pts), W - 90, y + 104); x.textAlign = 'left';
   }
-  x.fillStyle = '#F1F0EC'; x.font = FONT.disp(60, 700); x.fillText('ASSUME TON PRONO', 90, H - 190);
+  x.fillStyle = '#F1F0EC'; x.font = FONT.disp(60, 700); x.fillText('ÇA SE JOUE ENTRE NOUS', 90, H - 190);
   x.fillStyle = '#A0A3A9'; x.font = FONT.body(36); x.fillText(location.host, 90, H - 120);
   await deliver(c, `cliquebet-ma-journee-${st.matchday}.png`, `Ma journée ${st.matchday}`);
 }
@@ -136,14 +135,14 @@ export async function shareMedal(m, status) {
   x.fillStyle = metal[2]; x.beginPath(); x.arc(cx, cy, R * 0.82, 0, 7); x.fill();
   const shine = x.createRadialGradient(cx - 90, cy - 120, 0, cx - 90, cy - 120, 300); shine.addColorStop(0, 'rgba(255,255,255,.3)'); shine.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = shine; x.beginPath(); x.arc(cx, cy, R * 0.82, 0, 7); x.fill();
-  x.textAlign = 'center'; x.font = '250px serif'; x.fillStyle = '#F1F0EC'; x.fillText(m.emoji, cx, cy + 88);
+  x.textAlign = 'center'; x.save(); x.translate(cx, cy + 4); x.scale(1.5, 1.5); x.fillStyle = '#F1F0EC'; x.fill(new Path2D(RING)); x.fill(new Path2D(HEART)); x.restore();
   x.fillStyle = metal[0]; x.font = FONT.body(46, 700); x.fillText((m.tierName || '').toUpperCase(), cx, cy + R + 100);
   x.fillStyle = '#F1F0EC'; x.font = '900 extra-condensed 140px Archivo, sans-serif'; x.fillText(m.name.toUpperCase(), cx, cy + R + 230, W - 160);
   x.fillStyle = '#A0A3A9'; x.font = FONT.body(42); x.fillText(m.desc, cx, cy + R + 310, W - 160);
   x.fillStyle = accent; x.font = FONT.disp(64, 700); x.fillText(`${m.best ? 'Record' : 'Compteur'} : ${m.value.toLocaleString('fr-FR')}`, cx, cy + R + 410, W - 160);
-  if (status) { x.fillStyle = '#F1F0EC'; x.font = FONT.body(42, 600); x.fillText(`${status.emoji} ${status.name} · ${status.stars} étoile${status.stars > 1 ? 's' : ''}`, cx, cy + R + 500, W - 160); }
+  if (status) { x.fillStyle = '#F1F0EC'; x.font = FONT.body(42, 600); x.fillText(`${status.name} · ${status.stars} étoile${status.stars > 1 ? 's' : ''}`, cx, cy + R + 500, W - 160); }
   x.textAlign = 'left';
-  x.fillStyle = '#F1F0EC'; x.font = FONT.disp(60, 700); x.fillText('ASSUME TON PRONO', 90, H - 190);
+  x.fillStyle = '#F1F0EC'; x.font = FONT.disp(60, 700); x.fillText('ÇA SE JOUE ENTRE NOUS', 90, H - 190);
   x.fillStyle = '#A0A3A9'; x.font = FONT.body(36); x.fillText(location.host, 90, H - 120);
   await deliver(c, `cliquebet-medaille-${m.key}.png`, m.name);
 }

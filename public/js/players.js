@@ -1,5 +1,5 @@
 // Joueurs de Ligue 1 : annuaire, fiche « scout », effectif et état de forme d'un club.
-import { S, api, h, badge, seg, tile, icon, empty, sheet, toast, fail, field, formDots, nth, dm } from './lib.js';
+import { glyph, S, api, h, badge, seg, tile, icon, empty, sheet, toast, fail, field, formDots, nth, dm } from './lib.js';
 import { top } from './app.js';
 
 const dec = (x, n = 1) => (x == null ? '–' : Number(x).toFixed(n).replace('.', ','));
@@ -13,7 +13,7 @@ const dfull = (iso) => (iso ? new Intl.DateTimeFormat('fr-FR', { day: 'numeric',
 // Note Cliquebet : pastille colorée (estimation de l'app, jamais une note officielle)
 const noteCls = (r) => (r == null ? 'na' : r >= 7.5 ? 'n4' : r >= 6.5 ? 'n3' : r >= 5.5 ? 'n2' : 'n1');
 export const note = (r, big = false) => h('span.jr-note.' + noteCls(r) + (big ? '.big' : ''), { title: 'Note Cliquebet (estimation de l\'app)' }, r == null ? '–' : dec(r, 1));
-const ST = { blesse: ['🩹', 'coral'], autre: ['⛔', 'coral'], suspendu: ['🟥', 'coral'], incertain: ['❓', 'amber'], hors: ['🚫', ''], menace: ['🟨', 'amber'] };
+const ST = { blesse: ['blessé', 'coral'], autre: ['absent', 'coral'], suspendu: ['suspendu', 'coral'], incertain: ['incertain', 'amber'], hors: ['hors groupe', ''], menace: ['menacé', 'amber'] };
 const stIcon = (kind) => (ST[kind] ? ST[kind][0] : '');
 const link = (id) => `#/joueurs/${id}`;
 // Portrait du joueur dans une liste : sa photo (servie par notre domaine) ou, à défaut, ses initiales
@@ -29,7 +29,7 @@ const F = { q: '', team: 0, pos: '', sort: 'goals' };
 const SORTS = [['goals', 'Buts'], ['assists', 'Passes décisives'], ['ga', 'Buts + passes'], ['rating', 'Note Cliquebet'], ['minutes', 'Minutes jouées'], ['value', 'Valeur marchande'], ['shots', 'Tirs'], ['saves', 'Arrêts'], ['cards', 'Cartons'], ['age', 'Les plus jeunes']];
 const metric = (p, sort) => ({
   goals: [p.g, 'buts'], assists: [p.a, 'passes'], ga: [p.g + p.a, 'b + pd'], rating: [null, ''], minutes: [p.min, 'min'], value: [p.value ? eur(p.value) : '–', ''],
-  shots: [p.sh, 'tirs'], saves: [p.sv, 'arrêts'], cards: [`${p.yc}🟨${p.rc ? ` ${p.rc}🟥` : ''}`, ''], age: [p.age == null ? '–' : p.age, 'ans'],
+  shots: [p.sh, 'tirs'], saves: [p.sv, 'arrêts'], cards: [p.yc + (p.rc || 0), p.rc ? `dont ${p.rc} rouge${p.rc > 1 ? 's' : ''}` : 'jaunes'], age: [p.age == null ? '–' : p.age, 'ans'],
 }[sort] || [p.g, 'buts']);
 const rowOf = (p, i, sort) => {
   const [v, unit] = metric(p, sort);
@@ -55,15 +55,15 @@ async function directory() {
     if (F.pos) qs.set('pos', F.pos);
     if (reset && !F.q && !F.team && !F.pos) qs.set('tops', '1');
     let d;
-    try { d = await api(`/l1/players?${qs}`); } catch (e) { if (my === seq) list.replaceChildren(empty('🧤', 'Ça n\'a pas marché', e.message)); return; }
+    try { d = await api(`/l1/players?${qs}`); } catch (e) { if (my === seq) list.replaceChildren(empty(null, 'Ça n\'a pas marché', e.message)); return; }
     if (my !== seq) return;
     total = d.total;
     const rows = d.items.map((p, i) => rowOf(p, offset + i, F.sort));
     if (reset) list.replaceChildren(...rows); else list.append(...rows);
     if (reset && !d.items.length) {
       list.replaceChildren(d.counts.players
-        ? empty('🔎', 'Aucun joueur trouvé', 'Essaie un autre nom, ou retire un filtre.')
-        : empty('📋', 'Effectifs en cours de chargement', 'Les joueurs des 18 clubs arrivent avec la prochaine synchronisation.'));
+        ? empty(null, 'Aucun joueur trouvé', 'Essaie un autre nom, ou retire un filtre.')
+        : empty(null, 'Effectifs en cours de chargement', 'Les joueurs des 18 clubs arrivent avec la prochaine synchronisation.'));
     }
     offset += d.items.length;
     more.style.display = offset < total ? '' : 'none';
@@ -124,7 +124,7 @@ function valueChart(values) {
 }
 
 // --- Fiche « scout » ----------------------------------------------------------------------------------------------
-const events = (l) => [l.g ? '⚽'.repeat(Math.min(l.g, 4)) : '', l.a ? '🅰️'.repeat(Math.min(l.a, 3)) : '', l.rc ? '🟥' : l.yc ? '🟨' : '', l.og ? '🥅' : ''].filter(Boolean).join(' ');
+const events = (l) => [l.g ? Array.from({ length: Math.min(l.g, 4) }, () => glyph('goal', 13)) : null, l.a ? h('span.small.muted', `${l.a} pd`) : null, l.rc ? glyph('red') : l.yc ? glyph('yellow') : null, l.og ? h('span.small.muted', 'csc') : null];
 const logRow = (l) => h('a.li.jr-log', { href: `#/match/${l.matchday}/${l.matchId}/compos` },
   h('span.jr-md', `J${l.matchday}`), badge(l.oppId, 24),
   h('div.grow', h('div.small.ellip', `${l.home ? 'vs' : 'à'} ${tname(l.oppId)} `, h('b', l.gf != null ? `${l.gf}-${l.ga}` : '')),
@@ -133,9 +133,9 @@ const logRow = (l) => h('a.li.jr-log', { href: `#/match/${l.matchday}/${l.matchI
 
 function statusBanner(st) {
   if (!st) return null;
-  const [ico, tone] = ST[st.kind] || ['', ''];
+  const tone = (ST[st.kind] || [])[1];
   return h('div.jr-status' + (tone ? '.' + tone : ''),
-    h('div', h('b', `${ico} ${st.label}`), st.reason ? ` · ${st.reason}` : ''),
+    h('div', h('b', st.label), st.reason ? ` · ${st.reason}` : ''),
     [st.since ? `depuis le ${dfr(st.since)}` : null, st.back || null, st.missed ? `${st.missed} match${st.missed > 1 ? 's' : ''} manqué${st.missed > 1 ? 's' : ''}` : null].filter(Boolean).length
       ? h('div.tiny', [st.since ? `Depuis le ${dfr(st.since)}` : null, st.back || null, st.missed ? `${st.missed} match${st.missed > 1 ? 's' : ''} manqué${st.missed > 1 ? 's' : ''}` : null].filter(Boolean).join(' · ')) : null,
     h('div.tiny.jr-src', st.est ? 'Estimation de l\'app d\'après les feuilles de match — pas une information officielle.'
@@ -173,7 +173,7 @@ async function playerSheet(id, refresh) {
 
   if (!t.apps) {
     return h('div', top(p.name, { back: true }), head, statusBanner(d.status), value,
-      empty('⏳', t.sheets ? 'Convoqué, pas encore entré en jeu' : 'Pas encore de minute en Ligue 1', t.sheets ? `Sur la feuille de match ${t.sheets} fois cette saison. Sa fiche se remplira dès sa première entrée en jeu.` : 'Sa fiche se remplira dès son premier match de la saison : stats, note, courbe et profil se mettent à jour après chaque rencontre.'),
+      empty(null, t.sheets ? 'Convoqué, pas encore entré en jeu' : 'Pas encore de minute en Ligue 1', t.sheets ? `Sur la feuille de match ${t.sheets} fois cette saison. Sa fiche se remplira dès sa première entrée en jeu.` : 'Sa fiche se remplira dès son premier match de la saison : stats, note, courbe et profil se mettent à jour après chaque rencontre.'),
       d.log.length ? [h('div.sect', h('h2', 'Feuilles de match')), h('div.list', d.log.map(logRow))] : null);
   }
 
@@ -266,7 +266,7 @@ async function creditsPage() {
       h('a', { href: link(x.id), 'aria-label': x.name }, face(x, 34)),
       h('div.grow', h('a.jr-name.ellip', { href: link(x.id), style: { color: 'inherit', display: 'block' } }, x.name),
         h('div.tiny.muted', x.source === 'Wikimedia Commons' ? [x.author || 'auteur inconnu', ' · ', ext(x.licenseUrl, x.license || 'licence libre'), ' · ', ext(x.page, 'source')] : (x.source === 'ESPN' ? 'ESPN' : 'Choisie par l\'administrateur'))))))
-      : empty('📷', 'Pas encore de photo', d.on ? 'Elles arrivent au fil des synchronisations.' : 'Les photos de joueurs sont désactivées sur ce serveur.'));
+      : empty(null, 'Pas encore de photo', d.on ? 'Elles arrivent au fil des synchronisations.' : 'Les photos de joueurs sont désactivées sur ce serveur.'));
 }
 function editSheet(d, refresh) {
   const p = d.player, st = d.status && !d.status.est && d.status.source === 'Saisie manuelle' ? d.status : null;
@@ -333,19 +333,19 @@ const later = (build, fallback = null) => { // bloc rempli quand les données ar
   return box;
 };
 const absRow = (x) => h('a.jr-abs', { href: link(x.id) },
-  h('span.jr-absn', x.name, x.regular ? h('span.jr-reg', { title: 'Titulaire habituel' }, ' ★') : null),
+  h('span.jr-absn', x.name, x.regular ? h('span.jr-reg', { title: 'Titulaire habituel' }, ' •') : null),
   h('span.tiny.muted', [x.reason, x.back, x.missed ? `${x.missed} match${x.missed > 1 ? 's' : ''} manqué${x.missed > 1 ? 's' : ''}` : null].filter(Boolean).join(' · ') || POS[x.pos]),
   x.est ? h('span.jr-est', 'estimation') : null);
 function statusCard(s, { title = true, compact = false } = {}) {
-  const group = (ico, label, items) => (items.length ? h('div.jr-grp', h('div.tiny.jr-gt', `${ico} ${label} (${items.length})`), items.slice(0, compact ? 6 : 30).map(absRow), compact && items.length > 6 ? h('div.tiny.muted', `+ ${items.length - 6} autre${items.length - 6 > 1 ? 's' : ''}`) : null) : null);
+  const group = (label, items) => (items.length ? h('div.jr-grp', h('div.tiny.jr-gt', `${label} (${items.length})`), items.slice(0, compact ? 6 : 30).map(absRow), compact && items.length > 6 ? h('div.tiny.muted', `+ ${items.length - 6} autre${items.length - 6 > 1 ? 's' : ''}`) : null) : null);
   const none = !s.injured.length && !s.suspended.length && !s.doubtful.length && !s.out.length && !s.threat.length;
   return h('div.card.jr-state',
     title ? h('div.row.gap-s', badge(s.teamId, 24), h('b.grow.ellip', tname(s.teamId)), s.form.length ? formDots(s.form) : null) : (s.form.length ? h('div.row.between', h('span.small.muted', 'Forme récente'), formDots(s.form)) : null),
     h('div.jr-sum' + (s.counts.absent ? '' : '.ok'), s.known ? s.summary : 'Pas encore de données sur ce club'),
-    group('🩹', 'Blessés et absents', s.injured), group('🟥', 'Suspendus', s.suspended), group('❓', 'Incertains', s.doubtful),
-    group('🚫', 'Hors groupe au dernier match', s.out), group('🟨', 'Sous la menace d\'une suspension', s.threat),
+    group('Blessés et absents', s.injured), group('Suspendus', s.suspended), group('Incertains', s.doubtful),
+    group('Hors groupe au dernier match', s.out), group('Sous la menace d\'une suspension', s.threat),
     s.known ? h('p.tiny.muted.mt-s', (s.official ? `Blessures et suspensions : ${s.sources.join(', ')}${s.updatedAt ? `, relevé du ${dfr(s.updatedAt)}` : ''}. ` : 'Aucune source officielle connectée pour ce club : blessures non renseignées. ')
-      + (none ? '' : '« Estimation » : déduit par l\'app des feuilles de match (rouge au dernier match, 3 jaunes en 10 matchs, absence de la feuille), pas une décision officielle. ★ titulaire habituel.')) : null);
+      + (none ? '' : '« Estimation » : déduit par l\'app des feuilles de match (rouge au dernier match, 3 jaunes en 10 matchs, absence de la feuille), pas une décision officielle. • titulaire habituel.')) : null);
 }
 /** « État de forme » d'un club : blessés, suspendus, incertains, hors groupe, joueurs sous la menace. */
 export const squadStatus = (teamId, opts) => later(async () => statusCard(await api(`/l1/teams/${teamId}/status`), opts));

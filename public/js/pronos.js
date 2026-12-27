@@ -1,32 +1,20 @@
-// Écran Pronos : la journée, les matchs, les scores à poser, les jokers.
-import { weatherChip, say, tvLogo, fanPack, fanOn, derbyName, confirmSheet, S, api, h, icon, logo, toast, fail, sheet, empty, badge, formDots, avatar, hhmm, dayLabel, dm, countdown, setServerTime, nowMs, odd, pts, nth, KIND, leagueQ, go, plural } from './lib.js';
-import { leaguePill, bell, pickLeague } from './app.js';
+// Écran Pronos : une ligne par match, deux cases où écrire le score au clavier. Le curseur avance tout seul.
+import { say, fanPack, fanOn, confirmSheet, S, api, h, icon, toast, fail, sheet, empty, badge, avatar, hhmm, dayLabel, dm, countdown, setServerTime, nowMs, odd, pts, KIND, leagueQ, go, plural } from './lib.js';
+import { appHead, pickLeague } from './app.js';
 import { createLeagueSheet, joinLeagueSheet } from './league.js';
 import { pushStatus, enablePush } from './push.js';
 import { favTeamSheet } from './me.js';
-import { wagerSheet, inboxCards, wagerChip } from './wagers.js';
+import { inboxCards } from './wagers.js';
 import { showDuels } from './board.js';
-import { coachingSheet } from './match.js';
+import { coachingSheet, needText, cliqueLive } from './match.js';
 
-const names = () => new Map(); // rempli par vue (userId -> {name, emoji})
-let members = names();
+const tname = (id) => S.teams.get(id).name;
+export const sc = (a, b) => `${a}–${b}`;
 
 export function pointsChip(p, mine) {
   if (!p) return null;
   const k = KIND[p.kind];
-  return h('span.pick.' + k.cls, mine ? 'Toi ' : null, p.pts ? h('b', pts(p.pts)) : null, h('span', p.pts ? `${k.label}${p.doubled ? ' ×2' : ''}${p.daring ? ' 🎲' : ''}${p.wild ? ' 🤯' : ''}` : mine ? say('miss', 'Raté') : 'Raté'));
-}
-
-// Sélecteur de score : « – » tant que rien n'est posé (différent de 0)
-export function stepper(value, onchange, label) {
-  const out = h('output' + (value == null ? '.none' : ''), { 'aria-live': 'polite' }, value == null ? '–' : value);
-  const set = (v) => { value = v; out.textContent = v == null ? '–' : v; out.className = v == null ? 'none' : ''; };
-  const el = h('div.stepper', { role: 'group', 'aria-label': `Buts ${label}` },
-    h('button', { type: 'button', 'aria-label': `Un but de moins pour ${label}`, onclick: () => onchange(value == null ? 0 : Math.max(0, value - 1)) }, icon('minus', 20)),
-    out,
-    h('button', { type: 'button', 'aria-label': `Un but de plus pour ${label}`, onclick: () => onchange(value == null ? 1 : Math.min(15, value + 1)) }, icon('plus', 20)));
-  el.set = set;
-  return el;
+  return h('span.pick.' + k.cls, p.pts ? h('b', pts(p.pts)) : null, h('span', p.pts ? `${k.label}${p.doubled ? ', doublé' : ''}${p.daring ? ', osé' : ''}${p.wild ? ', score fou' : ''}` : mine ? say('miss', 'Raté') : 'Raté'));
 }
 
 // Pronos dont l'enregistrement différé n'est pas encore parti : envoyés tout de suite (requête « keepalive »)
@@ -35,247 +23,285 @@ const pendingSaves = new Set();
 const flushSaves = () => { for (const job of [...pendingSaves]) job(true); };
 window.addEventListener('pagehide', flushSaves);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushSaves(); });
+const drafts = new Map(); // un seul des deux scores posé : gardé le temps de la session
 
-// Bloc de saisie d'un prono (carte de match et fiche de match) : enregistrement automatique
-export function predictor(m, jokersRef, onsaved) {
-  const st = m.mine ? { home: m.mine.home, away: m.mine.away, bonus: m.mine.bonus, malus: m.mine.malus } : { home: null, away: null, bonus: false, malus: false };
-  const status = h('span.saved', { 'aria-live': 'polite' }, m.mine ? [icon('check', 14), say('saved', 'Enregistré')] : '');
+// La saisie d'un prono : enregistrement automatique dès que les deux scores sont posés.
+// `onpaint` redessine l'écran, `onsaved` est appelé quand le serveur a confirmé.
+export function entry(m, jokersRef, { onpaint = () => {}, onsaved } = {}) {
+  const st = m.mine ? { home: m.mine.home, away: m.mine.away, bonus: m.mine.bonus, malus: m.mine.malus } : { home: null, away: null, bonus: false, malus: false, ...drafts.get(m.id) };
+  const e = { m, st, state: m.mine ? 'saved' : 'idle' };
   let timer, seq = 0, send = null;
+  const full = () => st.home != null && st.away != null;
   const save = () => {
     clearTimeout(timer); pendingSaves.delete(send);
-    status.className = 'saved wait'; status.replaceChildren('Enregistrement…');
+    e.state = 'wait';
     const my = ++seq;
     // Envoi différé de 450 ms ; `now` = la page se ferme ou passe en arrière-plan, on envoie tout de suite (voir flushSaves)
     const job = send = async (now = false) => {
       clearTimeout(timer); pendingSaves.delete(job);
       try {
-        const r = await api(`/predictions/${m.id}`, { method: 'PUT', body: st, keepalive: now });
+        const r = await api(`/predictions/${m.id}`, { method: 'PUT', body: { ...st }, keepalive: now });
         if (my !== seq) return;
         m.mine = { ...r.prediction };
         Object.assign(jokersRef, r.jokers);
-        status.className = 'saved'; status.replaceChildren(icon('check', 14), say('saved', 'Enregistré'));
-        clear.hidden = false;
+        e.state = 'saved'; onpaint();
         if (onsaved) onsaved();
-      } catch (e) {
+      } catch (err) {
         if (my !== seq) return;
-        status.className = 'saved err'; status.replaceChildren('Non enregistré');
-        fail(e);
-        if (e.status === 409) setTimeout(() => go(location.hash), 900); // match commencé : on recharge
-        if (e.status === 400 && m.mine) { st.bonus = m.mine.bonus; st.malus = m.mine.malus; paint(); }
-        else if (e.status === 400) { st.bonus = false; st.malus = false; paint(); }
+        e.state = 'err';
+        fail(err);
+        if (err.status === 409) setTimeout(() => go(location.hash), 900); // match commencé : on recharge
+        if (err.status === 400) { st.bonus = !!(m.mine && m.mine.bonus); st.malus = !!(m.mine && m.mine.malus); }
+        onpaint();
       }
     };
     pendingSaves.add(job);
     timer = setTimeout(job, 450);
   };
-  const setScore = (side, v) => {
-    if (st.home == null && st.away == null) { st.home = 0; st.away = 0; }
-    st[side] = v; paint(); save();
+  e.full = full;
+  e.set = (side, v) => {
+    st[side] = v;
+    if (full()) { drafts.delete(m.id); save(); } else { clearTimeout(timer); pendingSaves.delete(send); drafts.set(m.id, { home: st.home, away: st.away }); }
+    onpaint();
   };
-  const sh = stepper(st.home, (v) => setScore('home', v), 'domicile');
-  const sa = stepper(st.away, (v) => setScore('away', v), 'extérieur');
-  const toggle = (key) => {
-    if (st.home == null) return toast('Pose d\'abord ton score, puis ton joker.');
-    const used = key === 'bonus' ? jokersRef.bonusUsed : jokersRef.malusUsed, max = key === 'bonus' ? jokersRef.bonusMax : jokersRef.malusMax;
-    if (!st[key] && used >= max) return toast(key === 'bonus' ? `Tes ${max} bonus ×2 sont déjà posés sur cette journée.` : 'Ton malus est déjà posé sur cette journée.');
-    st[key] = !st[key]; paint(); save();
-    if (st[key]) toast(key === 'bonus' ? 'Bonus ×2 posé : points doublés si ton score est exact.' : `Malus posé : si ton score est exact, les autres membres de ta clique perdent ${jokersRef.malusPenalty} points.`);
+  // On quitte le match avec une case vide : les deux vidées effacent le prono, une seule rend le score enregistré
+  e.leave = () => { if (full() || !m.mine) return; if (st.home == null && st.away == null) return e.clear(); st.home = m.mine.home; st.away = m.mine.away; drafts.delete(m.id); onpaint(); };
+  e.apply = (a, b) => { st.home = a; st.away = b; drafts.delete(m.id); save(); onpaint(); };
+  e.toggle = (key) => {
+    if (!full()) return toast('Pose d\'abord ton score.');
+    const bonus = key === 'bonus', used = bonus ? jokersRef.bonusUsed : jokersRef.malusUsed, max = bonus ? jokersRef.bonusMax : jokersRef.malusMax;
+    if (!st[key] && used >= max) return toast(bonus ? `Tu as déjà doublé ${plural(max, 'match', 'matchs')} sur cette journée.` : 'Ton piège est déjà posé sur cette journée.');
+    st[key] = !st[key]; save(); onpaint();
+    if (st[key]) toast(bonus ? 'Match doublé : tes points comptent deux fois si ton score est exact.' : `Piège posé : si ton score est exact, ta clique perd ${jokersRef.malusPenalty} points.`);
   };
-  const bBonus = h('button.joker.bonus', { type: 'button', onclick: () => toggle('bonus') }, '×2');
-  const bMalus = h('button.joker.malus', { type: 'button', onclick: () => toggle('malus') }, '💣');
-  const clear = h('button.icon-btn', { type: 'button', hidden: !m.mine, 'aria-label': 'Effacer mon prono', style: { width: '34px', height: '34px', color: 'var(--mu)' }, onclick: async () => {
-    clearTimeout(timer); pendingSaves.delete(send); seq++;
-    try { const r = await api(`/predictions/${m.id}`, { method: 'DELETE' }); Object.assign(jokersRef, r.jokers || {}); m.mine = null; Object.assign(st, { home: null, away: null, bonus: false, malus: false }); paint(); status.replaceChildren(''); clear.hidden = true; if (onsaved) onsaved(); } catch (e) { fail(e); }
-  } }, icon('x', 16));
-  function paint() {
-    sh.set(st.home); sa.set(st.away);
-    bBonus.classList.toggle('on', st.bonus); bMalus.classList.toggle('on', st.malus);
-    bBonus.setAttribute('aria-pressed', String(st.bonus)); bMalus.setAttribute('aria-pressed', String(st.malus));
-    bBonus.setAttribute('aria-label', `Bonus ×2 : points doublés si score exact${st.bonus ? ' (posé)' : ''}`);
-    bMalus.setAttribute('aria-label', `Malus : les autres perdent ${jokersRef.malusPenalty} points si ton score est exact${st.malus ? ' (posé)' : ''}`);
-  }
-  paint();
-  return { sh, sa, bBonus, bMalus, status, clear, apply: (hh, aa) => { st.home = hh; st.away = aa; paint(); save(); } };
+  e.clear = async () => {
+    clearTimeout(timer); pendingSaves.delete(send); seq++; drafts.delete(m.id);
+    try {
+      if (m.mine) { const r = await api(`/predictions/${m.id}`, { method: 'DELETE' }); Object.assign(jokersRef, r.jokers || {}); }
+      m.mine = null; Object.assign(st, { home: null, away: null, bonus: false, malus: false }); e.state = 'idle'; onpaint();
+      if (onsaved) onsaved();
+    } catch (err) { fail(err); }
+  };
+  return e;
+}
+
+// Les deux cases du score. `onfull` : les deux chiffres sont écrits.
+export function scoreInputs(e, { big = false, onfull } = {}) {
+  const { m, st } = e;
+  const box = (side, id) => h('input.num-in' + (big ? '.big' : ''), { type: 'text', inputmode: 'numeric', pattern: '[0-9]*', autocomplete: 'off', enterkeyhint: 'next', 'aria-label': `Buts de ${tname(id)}`,
+    onfocus: (ev) => { const t = ev.target; setTimeout(() => { if (document.activeElement === t) t.select(); }, 0); },
+    oninput: (ev) => {
+      // Le chiffre tapé remplace le précédent, où que soit le curseur
+      const d = (String(ev.data || '').replace(/\D/g, '') || ev.target.value.replace(/\D/g, '')).slice(-1);
+      ev.target.value = d;
+      e.set(side, d === '' ? null : Number(d));
+      if (d === '') return;
+      if (st.home == null) return els.home.focus();
+      if (side === 'home') return els.away.focus();
+      if (onfull) onfull();
+    },
+    onkeydown: (ev) => { if (ev.key === 'Backspace' && side === 'away' && ev.target.value === '') { ev.preventDefault(); els.home.focus(); } else if (ev.key === 'Enter') { ev.preventDefault(); if (side === 'home') els.away.focus(); else if (onfull && e.full()) onfull(); else ev.target.blur(); } } });
+  const els = { home: box('home', m.homeId), away: box('away', m.awayId) };
+  els.paint = () => { for (const k of ['home', 'away']) { const v = st[k] == null ? '' : String(st[k]); if (els[k].value !== v) els[k].value = v; } };
+  els.paint();
+  return els;
+}
+
+// « 1 chance sur 11 » : plus parlant qu'un pourcentage seul
+const odds1 = (p) => (p >= 0.004 ? `1 chance sur ${Math.round(1 / p)}` : 'presque aucune chance');
+const pc = (p) => (p >= 0.0095 ? `${Math.round(p * 100)} %` : 'moins de 1 %');
+/** Les scores les plus probables, à toucher pour les poser, et la probabilité du score écrit. */
+export function chancesBlock(e) {
+  const c = e.m.chances, { st } = e;
+  if (!c) return null;
+  const at = (a, b) => (c.grid[Math.min(7, a)][Math.min(7, b)] || 0) / 1000;
+  const chips = h('div.chances', { role: 'group', 'aria-label': 'Scores les plus probables' }), txt = h('p.chance-txt', { 'aria-live': 'polite' });
+  const el = h('div', chips, txt);
+  el.paint = () => {
+    const on = (x) => st.home === x.h && st.away === x.a;
+    chips.replaceChildren(...c.top.map((x) => h('button' + (on(x) ? '.on' : ''), { type: 'button', 'aria-pressed': String(on(x)), 'aria-label': `${sc(x.h, x.a)}, ${pc(at(x.h, x.a))}`, onclick: () => e.apply(x.h, x.a) }, h('b', sc(x.h, x.a)), h('span', pc(at(x.h, x.a))))));
+    const past = c.similar >= 80;
+    if (e.full()) { const p = at(st.home, st.away), n = c.seen[Math.min(7, st.home)][Math.min(7, st.away)]; txt.replaceChildren(h('b', `${sc(st.home, st.away)} : ${odds1(p)}.`), past ? ` Tombé ${n ? plural(n, 'fois', 'fois') : 'aucune fois'} sur ${c.similar.toLocaleString('fr-FR')} matchs comparables.` : ''); }
+    else txt.textContent = `Scores les plus probables, d'après ${[c.market ? 'les cotes des bookmakers' : 'la saison en cours', past ? `${c.similar.toLocaleString('fr-FR')} matchs comparables depuis 1993` : null].filter(Boolean).join(' et ')}.`;
+  };
+  el.paint();
+  return el;
+}
+
+// « Doubler », « Piéger », effacer
+export function jokerRow(e, jokersRef, { analysis = true } = {}) {
+  const { m, st } = e, keys = [];
+  const joker = (key, label) => {
+    const left = h('span'), b = h('button.pad-joker', { type: 'button', onclick: () => e.toggle(key) }, label, ' ', left);
+    keys.push(() => { const u = key === 'bonus' ? jokersRef.bonusUsed : jokersRef.malusUsed, mx = key === 'bonus' ? jokersRef.bonusMax : jokersRef.malusMax; left.textContent = `${Math.max(0, mx - u)}/${mx}`; b.classList.toggle('on', st[key]); b.classList.toggle('off', !e.full() || (!st[key] && u >= mx)); b.setAttribute('aria-pressed', String(st[key])); });
+    return b;
+  };
+  const wipe = h('button.icon-btn.pad-x', { type: 'button', 'aria-label': 'Effacer mon prono', onclick: () => e.clear() }, icon('x', 17));
+  keys.push(() => { wipe.hidden = st.home == null && st.away == null; });
+  const el = h('div.pad-head', analysis ? h('a.pad-link', { href: `#/match/${m.matchday}/${m.id}` }, h('span', 'Analyse'), icon('next', 14)) : h('span.grow'), joker('bonus', 'Doubler'), joker('malus', 'Piéger'), wipe);
+  el.paint = () => keys.forEach((f) => f());
+  el.paint();
+  return el;
 }
 
 export function oddsRow(m) {
-  if (!m.odds) return h('span.tiny.muted', 'Cotes à venir');
+  if (!m.odds) return h('span.small.muted', 'Cotes à venir');
   const up = S.state.config.upsetOdds, dare = S.state.config.daringOdds;
   const o = (label, v) => h('span' + (v >= up ? '.up' : dare && v >= dare ? '.dare' : ''), { title: v >= up ? 'Score exact sur ce résultat = 5 points' : dare && v >= dare ? 'Pari osé : prime d\'audace si tu as le bon résultat' : null }, label, h('b', odd(v)));
   return h('div.odds', { 'aria-label': `Cotes : domicile ${odd(m.odds.home)}, nul ${odd(m.odds.draw)}, extérieur ${odd(m.odds.away)}` }, o('1', m.odds.home), o('N', m.odds.draw), o('2', m.odds.away));
 }
 
-function teamRow(id, ctx, right) {
-  return h('div.m-team', badge(id, 38), h('div.grow', h('div.name', S.teams.get(id).name),
-    ctx ? h('div.sub', h('span', nth(ctx.rank)), formDots(ctx.form)) : null), right);
+const minuteOf = (c) => { const x = /(\d+)/.exec(String(c || '')); return x ? Number(x[1]) : null; };
+export function minuteBar(m) {
+  const min = m.clock === 'MT' ? 45 : minuteOf(m.clock);
+  return h('div.minbar', h('b', m.clock === 'MT' ? 'MT' : m.clock || 'Direct'), h('span', h('i', { style: { width: `${Math.min(100, ((min || 0) / 90) * 100)}%` } })), h('small', '90\''));
 }
 
-// Ce match compte double pour toi : ton club de cœur, ou un derby contre le club d'un pote
-// Mode supporter : quand ton club joue cette journée, l'app te le dit dans sa langue
-function fanBanner(data) {
-  const pack = fanOn() ? fanPack() : null, club = S.me.favTeam;
-  if (!pack) return null;
-  const m = data.matches.find((x) => (x.homeId === club || x.awayId === club) && !x.started && x.status === 'scheduled');
-  if (!m) return null;
-  const home = m.homeId === club, opp = S.teams.get(home ? m.awayId : m.homeId).name;
-  return h('a.fanbar', { href: `#m${m.id}`, onclick: (e) => { e.preventDefault(); const el = document.getElementById('m' + m.id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
-    badge(club, 44), h('div.grow', h('b', Date.parse(m.kickoff) - nowMs() < 24 * 3600e3 ? (home ? pack.homeLine : pack.hype) : pack.p ? `${pack.p.hello} ${pack.cry}` : pack.cry), h('div.small', `${home ? `${opp} ${pack.at}` : `Déplacement chez ${opp}`} · ${dayLabel(m.kickoff).toLowerCase()} ${hhmm(m.kickoff)}${m.mine ? '' : pack.p ? ` · ton prono manque, ${pack.p.mate}` : ' · ton prono manque'}`)));
-}
-
-function stakes(m, data) {
-  const c = S.state.config, out = [];
-  const pack = fanOn() ? fanPack() : null;
-  const later = !m.started;
-  // Pari osé : ton prono annonce une issue à grosse cote, la prime d'audace est en jeu
-  if (later && m.mine && m.odds && c.daringOdds) {
-    const o = m.odds[m.mine.home > m.mine.away ? 'home' : m.mine.home < m.mine.away ? 'away' : 'draw'];
-    const lvl = c.daringOdds2 && o >= c.daringOdds2 ? 2 : o >= c.daringOdds ? 1 : 0;
-    if (lvl) out.push(h('span.chip.dare', { title: 'Prime d\'audace' }, `🎲 Pari osé : ${pts(lvl)} si ça passe`));
-  }
-  if (m.myClub && c.fanBonus) out.push(pack ? h('span.chip.club', later ? `❤️ ${pack.cry} ${pts(c.fanBonus)} si score exact` : `❤️ ${pack.cry}`) : h('span.chip.gold', later ? `❤️ Ton club : ${pts(c.fanBonus)} si score exact` : '❤️ Ton club'));
-  if (m.derby) {
-    const mineSide = m.derby.home.includes(S.me.id) ? 'home' : m.derby.away.includes(S.me.id) ? 'away' : null;
-    const rivals = (mineSide ? m.derby[mineSide === 'home' ? 'away' : 'home'] : [...m.derby.home, ...m.derby.away]).map((id) => (members.get(id) || {}).name).filter(Boolean);
-    const dn = derbyName(m) || 'Derby';
-    out.push(h('span.chip.coral', mineSide ? `🔥 ${dn} contre ${rivals.join(', ')}${later ? ` : ${m.derby.stake} pts en jeu` : ''}` : `🔥 ${dn} ${rivals.join(' – ')}`));
-  }
-  {
-    const wc = wagerChip(m, data); if (wc && m.started) out.push(wc);
-  }
-  return out.length ? h('div.row.gap-s.wrap', { style: { margin: '2px 0 8px' } }, out) : null;
-}
-
-function matchCard(m, data, onsaved) {
-  const href = `#/match/${m.matchday}/${m.id}`;
-  const live = m.status === 'live';
-  const off = m.status === 'postponed' || m.status === 'cancelled';
-  if (!m.started && !off) {
-    const p = predictor(m, data.jokers, onsaved);
-    const cd = countdown(m.kickoff);
-    return h('article.match' + (!m.mine && Date.parse(m.kickoff) - nowMs() < 48 * 3600e3 ? '.todo' : '') + (m.myClub ? '.myclub' : ''), { id: 'm' + m.id },
-      h('div.m-head', h('div.grow', h('b', hhmm(m.kickoff)), tvLogo(m.tv, { compact: true, size: 15 }), weatherChip(m.weather), cd && Date.parse(m.kickoff) - nowMs() < 48 * 3600e3 ? h('span', { style: { color: 'var(--amber)' } }, `Verrouillé dans ${cd}`) : null), wagerChip(m, data) || (S.league && data.playerCount > 1 ? h('button.w-btn', { type: 'button', 'aria-label': 'Lancer un pari de pote sur ce match', onclick: () => wagerSheet({ matchId: m.id, matchday: m.matchday, label: `${S.teams.get(m.homeId).name} – ${S.teams.get(m.awayId).name}`, after: () => go(location.hash) }) }, '🍺 Parier') : null), p.status, p.clear),
-      stakes(m, data),
-      teamRow(m.homeId, m.ctx && m.ctx.home, p.sh), teamRow(m.awayId, m.ctx && m.ctx.away, p.sa),
-      h('div.m-foot', oddsRow(m), h('span.grow'), p.bBonus, p.bMalus, h('a.btn.sm.ghost', { href, 'aria-label': 'Analyse du match' }, 'Analyse', icon('next', 14))),
-      m.others.length ? h('div.others', m.others.map((o) => h('span.o-pick.spied', avatar((members.get(o.userId) || {}).emoji, 26, o.userId), h('b', `${o.home}-${o.away}`), o.bonus ? '×2' : null, o.malus ? '💣' : null, icon('eye', 13)))) : null);
-  }
-  const sc = (v) => h('span.score' + (m.homeScore == null ? '.dim' : ''), v == null ? '–' : v);
-  return h('article.match' + (live ? '.live' : ''), { id: 'm' + m.id },
-    h('a', { href, style: { display: 'block' }, 'aria-label': `${S.teams.get(m.homeId).name} – ${S.teams.get(m.awayId).name}, détails du match` },
-      h('div.m-head', h('div.grow', live ? h('span.chip.live', m.clock || 'En direct') : off ? h('span.chip', m.status === 'postponed' ? 'Reporté' : 'Annulé') : m.status === 'finished' ? h('span', `Terminé · ${dm(m.kickoff)}`) : h('span', `${hhmm(m.kickoff)} · coup d\'envoi donné`),
-        live ? tvLogo(m.tv, { compact: true, size: 15 }) : null), h('span', { style: { color: 'var(--mu)' } }, icon('lock', 14))),
-      stakes(m, data),
-      teamRow(m.homeId, null, sc(m.homeScore)), teamRow(m.awayId, null, sc(m.awayScore))),
-    h('div.m-foot',
-      m.mine ? h('span.pick', 'Ton prono ', h('b', `${m.mine.home}-${m.mine.away}`), m.mine.bonus ? h('span', { style: { color: 'var(--volt)' } }, '×2') : null, m.mine.malus ? '💣' : null, m.mine.ht ? h('span', { title: `Changé à la mi-temps (avant : ${m.mine.ht.home}-${m.mine.ht.away})` }, '🔄') : null) : h('span.pick.k-miss', 'Pas de prono'),
-      m.halftime && m.mine && data.jokers.halftimeMax > 0 && !data.jokers.halftimeUsed ? h('button.btn.sm', { type: 'button', onclick: () => coachingSheet(m, data, () => go(location.hash)) }, '🔄 Coaching') : null,
-      m.mine && m.mine.points ? pointsChip(m.mine.points) : null, h('span.grow'),
-      m.highlights ? h('a.btn.sm.ghost', { href: m.highlights, target: '_blank', rel: 'noopener' }, icon('play', 14), 'Résumé') : null),
-    m.others.length || m.coach ? h('div.others', { 'aria-label': 'Pronos de la clique' },
-      m.others.map((o) => { const u = members.get(o.userId) || {}; return h('a.o-pick', { href: href + '/clique', title: u.name }, avatar(u.emoji, 26, o.userId), h('b', `${o.home}-${o.away}`), o.ht ? '🔄' : null, o.points && o.points.pts ? h('span', { style: { color: 'var(--volt)', fontWeight: 700 } }, pts(o.points.pts)) : null, o.malus && o.points && o.points.malusHit ? '💣' : null); }),
-      m.coach ? h('a.o-pick', { href: href + '/clique', title: 'Le Coach (algorithme)' }, avatar('🤖', 26), h('b', `${m.coach.home}-${m.coach.away}`), m.coach.points && m.coach.points.pts ? h('span.muted', pts(m.coach.points.pts)) : null) : null) : null);
-}
-
-// Le duel de la journée dans le championnat de la clique
-function duelBanner(d) {
-  if (!d) return null;
-  const lead = d.state === 'next' ? null : d.me - d.opp.score;
-  return h('a.duel' + (lead > 0 ? '.win' : lead < 0 ? '.lose' : ''), { href: '#/classement', onclick: showDuels, 'aria-label': `Ton duel de la journée contre ${d.opp.name}` },
-    h('span.tag', '⚔️ ', d.state === 'next' ? 'Ton duel' : d.state === 'live' ? 'Duel en cours' : lead > 0 ? 'Duel gagné' : lead < 0 ? 'Duel perdu' : 'Duel nul'),
-    h('span.side', avatar(S.me.emoji, 30, S.me.id), h('b', 'Toi')),
-    h('span.sc', d.state === 'next' ? 'VS' : `${d.me} - ${d.opp.score}`),
-    h('span.side', h('b.ellip', d.opp.name), avatar(d.opp.emoji, 30, d.opp.userId)));
-}
+let active = null; // le match déplié (probabilités, doubler, piéger), gardé entre deux rafraîchissements
+const daysSheet = (n) => sheet('Aller à une journée', (close) => [h('div.day-grid', S.state.matchdays.map((d) => h('a' + (d.n === n ? '.on' : '') + (d.state === 'done' ? '.done' : ''), { href: `#/pronos/${d.n}`, onclick: close, 'aria-current': d.n === n ? 'true' : null }, h('b', d.n), h('span', d.liveNow ? 'direct' : dm(d.first)))))]);
 
 export async function pronos({ args, refresh, express }) {
   const n = Number(args[0]) || S.state.currentMatchday;
   const [data, lg] = await Promise.all([api(`/matchday/${n}${leagueQ()}`), S.league ? api(`/leagues/${S.league}`).catch(() => null) : null]);
   setServerTime(data.serverTime);
-  members = new Map((lg ? lg.members : []).map((u) => [u.id, { name: u.username, emoji: u.emoji }]));
+  const members = new Map((lg ? lg.members : []).map((u) => [u.id, { name: u.username, emoji: u.emoji }]));
   const md = S.state.matchdays.find((d) => d.n === n) || {};
-  const open = data.matches.filter((m) => !m.started && m.status === 'scheduled');
-  const count = () => data.matches.filter((m) => m.mine).length;
-  const todo = () => open.filter((m) => !m.mine).length;
+  const matches = express ? data.matches.filter((m) => !m.started && m.status === 'scheduled') : data.matches;
+  const isOpen = (m) => !m.started && m.status === 'scheduled';
+  const open = data.matches.filter(isOpen), live = data.matches.filter((m) => m.status === 'live');
+  const entries = new Map(open.map((m) => [m.id, entry(m, data.jokers, { onpaint: () => paint(m.id), onsaved: () => saved(m) })]));
+  const posed = (m) => (entries.has(m.id) ? entries.get(m.id).full() : !!m.mine);
+  const count = () => data.matches.filter(posed).length;
+  const nextTodo = (from) => { const i = open.findIndex((m) => m.id === from); return [...open.slice(i + 1), ...open.slice(0, i + 1)].find((m) => !posed(m)) || null; };
+  if (!entries.has(active)) active = null;
 
-  // Résumé de la journée : avancement et jokers
-  const sum = h('div.summary');
-  const fillBtn = h('button.btn.sm.block.line.mt-s', { title: 'Pose le prono conseillé par le modèle sur chaque match vide, à ajuster ensuite', onclick: async () => {
-    fillBtn.disabled = true;
-    try { const r = await api(`/matchday/${n}/autofill`, { method: 'POST', body: { league: S.league } }); toast(`${plural(r.filled, 'prono conseillé posé', 'pronos conseillés posés')} : ajuste-les à ta sauce.`, 'ok'); refresh(); } catch (e) { fail(e); fillBtn.disabled = false; }
-  } });
-  const primer = h('div');
-  const paintSum = () => {
-    const j = data.jokers, first = open[0];
-    sum.replaceChildren(...[
-      h('span.chip' + (todo() ? '' : '.volt'), `${count()}/${data.matches.length} pronos`),
-      first && countdown(first.kickoff) ? h('span.chip', icon('clock', 13), `Coup d'envoi dans ${countdown(first.kickoff)}`) : null,
-      h('span.chip' + (j.bonusUsed < j.bonusMax && open.length ? '.volt' : ''), `×2 ${j.bonusMax - j.bonusUsed}/${j.bonusMax}`),
-      h('span.chip' + (j.malusUsed < j.malusMax && open.length ? '.coral' : ''), `💣 ${j.malusMax - j.malusUsed}/${j.malusMax}`),
-      j.halftimeMax ? h('span.chip' + (j.halftimeUsed ? '' : '.cyan'), { title: 'Coaching de mi-temps : un changement de prono à la pause, une fois par journée' }, `🔄 ${j.halftimeUsed ? 0 : 1}/1`) : null,
-      S.league && open.length ? h('button.chip.cyan', { onclick: spy, 'aria-label': `Espionner un joueur, ${j.spiesLeft} restant` }, icon('eye', 13), `Espionner (${j.spiesLeft})`) : null].filter(Boolean));
-    fillBtn.hidden = todo() < 2;
-    fillBtn.replaceChildren(icon('bolt', 16), `Remplir les ${todo()} matchs en 1 tap (tu ajustes après)`);
+  // --- En-tête : journée, avancement ---
+  const sub = h('p.lede', { 'aria-live': 'polite' }), ticks = h('div.ticks', { 'aria-hidden': 'true' });
+  const paintHead = () => {
+    const d = data.duel, duelTxt = d && d.state !== 'next' ? `Duel contre ${d.opp.name} : ${d.me} à ${d.opp.score}` : null;
+    const cd = open[0] && countdown(open[0].kickoff);
+    sub.textContent = live.length ? `En direct. ${duelTxt || `${count()} sur ${data.matches.length} posés`}`
+      : !open.length ? (md.state === 'done' ? `Terminée. ${duelTxt || ''}`.trim() : duelTxt || 'Tous les matchs sont partis')
+        : `${count()} sur ${data.matches.length} posés.${cd ? ` ${data.matches.some((m) => m.started) ? 'Prochain match' : 'Coup d\'envoi'} dans ${cd.replace(/^(\d+) j$/, '$1 jours')}` : ''}`;
+    doneBox.hidden = !(open.length && !live.length && open.every(posed));
+    ticks.replaceChildren(...data.matches.map((m) => h('i' + (m.id === active ? '.now' : posed(m) ? '.on' : ''))));
   };
-  const onsaved = async () => {
-    paintSum();
-    const d = S.state.matchdays.find((x) => x.n === n); if (d) d.myPreds = count();
-    // Après le premier prono : proposer les rappels (jamais avant)
-    let seen = false; try { seen = !!localStorage.getItem('cb_primer'); } catch { /* ignore */ }
-    if (seen || primer.childNodes.length) return;
-    const st = await pushStatus();
-    if (st !== 'off' && st !== 'install') return;
-    const hide = () => { try { localStorage.setItem('cb_primer', '1'); } catch { /* ignore */ } primer.replaceChildren(); };
-    primer.replaceChildren(h('div.card.hl.mt', h('h3', '🔔 Un rappel avant chaque coup d\'envoi ?'),
-      h('p.small.muted.mt-s', st === 'install' ? 'Sur iPhone, ajoute d\'abord Cliquebet à ton écran d\'accueil : les notifications s\'activent ensuite dans « Moi ».' : 'Préviens-moi 2 h avant un match sans prono, à chaque but et quand mes points tombent. Tu choisis ensuite ce que tu gardes.'),
-      h('div.row.gap.mt', st === 'install' ? h('a.btn.sm.grow', { href: '#/moi', onclick: hide }, 'Voir comment faire') : h('button.btn.sm.grow', { onclick: async (e) => { e.target.disabled = true; try { await enablePush(); toast('Notifications activées', 'ok'); hide(); } catch (err) { fail(err); hide(); } } }, 'Activer'),
-        h('button.btn.sm.ghost', { onclick: hide }, 'Plus tard'))));
+  const i = S.state.matchdays.findIndex((d) => d.n === n), prev = S.state.matchdays[i - 1], next = S.state.matchdays[i + 1];
+  const arrow = (d, ic) => (d ? h('a.icon-btn.muted', { href: `#/pronos/${d.n}`, 'aria-label': `Journée ${d.n}` }, icon(ic, 20)) : h('span.icon-btn'));
+  const head = h('div.day-head', h('div', h('button.day-title', { type: 'button', onclick: () => daysSheet(n), 'aria-label': `Journée ${n}, choisir une autre journée` }, h('h1', `Journée ${n}`)), sub), express ? h('a.small.muted', { href: `#/pronos/${n}` }, 'Tout voir') : h('div.row', arrow(prev, 'back'), arrow(next, 'next')));
+
+  // --- Une ligne par match ---
+  const first = new Set(open.filter((m) => !posed(m)).map((m) => m.id)); // pas encore posés : après la saisie, on passe au suivant
+  const rows = new Map(); // id -> { el, ins, paint }
+  const names = (m, mid, after) => [h('span.t.h', tname(m.homeId)), badge(m.homeId, 22), mid, badge(m.awayId, 22), h('span.t.a', h('span.ellip', tname(m.awayId)), after)];
+  function openRow(m) {
+    const e = entries.get(m.id), tag = h('em');
+    const ins = scoreInputs(e, { onfull: () => {
+      if (!first.has(m.id)) return;
+      first.delete(m.id);
+      const nx = nextTodo(m.id);
+      if (nx) rows.get(nx.id).ins.home.focus(); else { document.activeElement.blur(); activate(null); }
+    } });
+    const line = h('div.mrow', { onclick: (ev) => { if (ev.target.closest('input')) return; (e.st.home == null || e.full() ? ins.home : ins.away).focus(); } },
+      names(m, h('span.mid', h('span.boxes', ins.home, h('i', '–'), ins.away), h('small', hhmm(m.kickoff))), tag));
+    const el = h('div.mwrap', { id: 'm' + m.id, onfocusin: () => activate(m.id), onfocusout: (ev) => { if (!el.contains(ev.relatedTarget)) e.leave(); } }, line);
+    let more = null, ch = null, jk = null;
+    const paint = () => {
+      const on = active === m.id;
+      el.classList.toggle('on', on); el.classList.toggle('todo', !e.full());
+      if (on && !more) {
+        ch = chancesBlock(e); jk = jokerRow(e, data.jokers);
+        more = h('div.mmore', ch, m.others.length ? h('p.chance-txt', 'Espionné : ', m.others.map((o) => `${(members.get(o.userId) || {}).name || 'un joueur'} ${sc(o.home, o.away)}`).join(', ')) : null, jk);
+        el.append(more);
+      } else if (!on && more) { more.remove(); more = ch = jk = null; }
+      ins.paint(); if (ch) ch.paint(); if (jk) jk.paint();
+      tag.textContent = e.state === 'err' ? 'non enregistré' : [e.st.bonus ? '×2' : null, e.st.malus ? 'piège' : null].filter(Boolean).join(' ');
+    };
+    rows.set(m.id, { el, ins, paint }); paint();
+    return el;
+  }
+  function pastRow(m) {
+    const off = m.status === 'postponed' || m.status === 'cancelled', p = m.mine && m.mine.points;
+    return h('a.mrow.past' + (m.status === 'live' ? '.live' : ''), { id: 'm' + m.id, href: `#/match/${m.matchday}/${m.id}`, 'aria-label': `${tname(m.homeId)} – ${tname(m.awayId)}${m.homeScore != null ? `, ${sc(m.homeScore, m.awayScore)}` : ''}${m.mine ? `, ton prono ${sc(m.mine.home, m.mine.away)}` : ''}` },
+      names(m, h('span.mid', off ? h('span.hh', m.status === 'postponed' ? 'Reporté' : 'Annulé') : [h('span.sc', h('b', m.homeScore ?? '–'), h('i', '–'), h('b', m.awayScore ?? '–')), h('small', m.status === 'live' ? h('u', m.clock || 'direct') : null, m.mine ? `toi ${sc(m.mine.home, m.mine.away)}` : 'pas de prono')])),
+      p ? h('b.gain' + (p.pts ? '' : '.zero'), p.pts ? pts(p.pts) : '0') : null);
+  }
+  function activate(id) { if (active === id) return; const old = rows.get(active); active = id; if (old) old.paint(); if (rows.has(id)) rows.get(id).paint(); paintHead(); }
+  const list = h('div.mlist');
+  let day = '';
+  const feature = !express && live.length ? live.find((m) => m.mine) || live[0] : null;
+  for (const m of matches) {
+    if (m === feature) continue;
+    const d = dayLabel(m.kickoff);
+    if (d !== day) { day = d; list.append(h('div.mday', d)); }
+    list.append(entries.has(m.id) ? openRow(m) : pastRow(m));
+  }
+  if (express && !open.length) list.append(empty(null, 'Rien à pronostiquer', 'Tous les matchs de la journée sont partis ou déjà terminés.', h('a.btn', { href: '#/pronos' }, 'Voir la journée')));
+
+  // --- Le match en direct, en grand ---
+  const spotlight = () => {
+    const m = feature;
+    if (!m) return null;
+    const j = data.jokers, canCoach = m.halftime && m.mine && j.halftimeMax > 0 && !j.halftimeUsed;
+    return [h('section.live-card', h('a', { href: `#/match/${m.matchday}/${m.id}`, 'aria-label': `${tname(m.homeId)} ${m.homeScore}–${m.awayScore} ${tname(m.awayId)}, ouvrir le direct` },
+      h('div.duo', h('div', badge(m.homeId, 46), tname(m.homeId)), h('div.duo-sc', m.homeScore ?? 0, h('i', '–'), m.awayScore ?? 0), h('div', badge(m.awayId, 46), tname(m.awayId))),
+      minuteBar(m), h('p', needText(m))),
+      canCoach ? h('button.btn.block.mt', { type: 'button', onclick: () => coachingSheet(m, data, () => go(location.hash)) }, 'Changer mon prono à la mi-temps') : null),
+      cliqueLive(m, members, `#/match/${m.matchday}/${m.id}/clique`)];
   };
+
+  // --- « Ta journée est posée » ---
+  const doneBox = h('section.pad-done', { hidden: true },
+    h('h2', 'Ta journée est posée.'), h('p', 'Personne ne voit tes scores avant le coup d\'envoi. Tu peux les changer jusque-là.'),
+    S.league ? h('a.btn.block', { href: `#/clique/${S.league}` }, 'Voir qui a déjà posé') : h('button.btn.block', { type: 'button', onclick: () => createLeagueSheet() }, 'Créer ma clique'));
+  let seen = false; try { seen = !!localStorage.getItem('cb_primer'); } catch { /* ignore */ }
+  if (!seen && open.length) pushStatus().then((st) => {
+    if (st !== 'off') return;
+    const hide = () => { try { localStorage.setItem('cb_primer', '1'); } catch { /* ignore */ } b.remove(); };
+    const b = h('button.pad-remind', { type: 'button', onclick: async () => { try { await enablePush(); toast('Rappels activés', 'ok'); } catch (err) { fail(err); } hide(); } }, 'Me rappeler avant chaque match sans prono');
+    doneBox.append(b);
+  }).catch(() => {});
+  function paint(id) {
+    const e = entries.get(id);
+    if (e.full() && document.activeElement && !rows.get(id).el.contains(document.activeElement)) first.delete(id);
+    rows.get(id).paint(); paintHead();
+  }
+  const saved = () => { const d = S.state.matchdays.find((x) => x.n === n); if (d) d.myPreds = data.matches.filter((m) => m.mine).length; paintExtras(); };
+
   function spy() {
     const j = data.jokers;
     if (!j.spiesLeft) return toast('Tu as utilisé tous tes espionnages de la saison.');
     sheet('Espionner un joueur', (close) => [
-      h('p.muted', `Tu vois tous ses pronos de la journée ${n} avant le coup d\'envoi. Il te reste ${plural(j.spiesLeft, 'espionnage')} pour toute la saison : ça ne se rembourse pas.`),
+      h('p.muted', `Tu vois tous ses pronos de la journée ${n} avant le coup d'envoi. Il te reste ${plural(j.spiesLeft, 'espionnage')} pour toute la saison : ça ne se rembourse pas.`),
       h('div.list', (lg ? lg.members : []).filter((u) => u.id !== S.me.id).map((u) => h('button.li', { disabled: j.spied.includes(u.id), onclick: () => confirmSheet(`Espionner ${u.username} ?`, `Tu dépenses un de tes ${plural(j.spiesLeft, 'espionnage')} de la saison. Ça ne se rembourse pas.`, 'Espionner', async () => {
-        try { await api('/spy', { method: 'POST', body: { targetId: u.id, matchday: n, league: S.league } }); close(); toast(`Les pronos de ${u.username} sont dévoilés 👁`, 'ok'); refresh(); } catch (e) { fail(e); }
-      }) }, avatar(u.emoji, 32, u.id), h('span.grow', u.username), j.spied.includes(u.id) ? h('span.chip.cyan', 'Déjà espionné') : icon('eye', 18)))),
+        try { await api('/spy', { method: 'POST', body: { targetId: u.id, matchday: n, league: S.league } }); close(); toast(`Les pronos de ${u.username} sont dévoilés`, 'ok'); refresh(); } catch (e) { fail(e); }
+      }) }, avatar(u.emoji, 32, u.id), h('span.grow', u.username), j.spied.includes(u.id) ? h('span.small.muted', 'Déjà espionné') : icon('next', 16)))),
     ]);
   }
-  paintSum();
 
-  // Liste des matchs, regroupés par jour
-  const list = h('div');
-  let day = '';
-  const shown = express ? open : data.matches;
-  for (const m of shown) {
-    const d = dayLabel(m.kickoff);
-    if (d !== day) { day = d; list.append(h('div.mday', d)); }
-    list.append(matchCard(m, data, onsaved));
+  // --- Sous les matchs : ce qui pimente la journée ---
+  const extras = h('div');
+  const line = (title, subt, props, right = icon('next', 16)) => h(props.href ? 'a.li' : 'button.li', props, h('div.grow', h('b', title), subt ? h('div.small.muted', subt) : null), right);
+  function paintExtras() {
+    if (express) return;
+    const todo = open.filter((m) => !posed(m)).length, d = data.duel, pack = fanOn() ? fanPack() : null, club = S.me.favTeam;
+    const mine = club ? open.find((m) => m.homeId === club || m.awayId === club) : null;
+    extras.replaceChildren(...[h('div.list.plain.mt', [
+      md.state === 'done' && S.league ? line(`Bilan de la journée ${n}`, 'Tes points, la clique, la Gazette', { href: `#/bilan/${n}` }) : null,
+      d && d.state === 'next' ? line(`Ton duel : ${d.opp.name}`, 'Le meilleur total de la journée prend la victoire', { href: '#/classement', onclick: showDuels }) : null,
+      todo > 1 ? line(`Remplir les ${todo} matchs restants`, 'Avec les scores conseillés par l\'analyse, à ajuster ensuite', { onclick: async (ev) => { const b = ev.currentTarget; b.disabled = true; try { const r = await api(`/matchday/${n}/autofill`, { method: 'POST', body: { league: S.league } }); toast(`${plural(r.filled, 'score conseillé posé', 'scores conseillés posés')} : ajuste-les à ta sauce.`, 'ok'); refresh(); } catch (e) { fail(e); b.disabled = false; } } }) : null,
+      S.league && open.length ? line('Espionner un joueur', `Il t'en reste ${data.jokers.spiesLeft} pour la saison`, { onclick: spy }) : null,
+      pack && mine ? line(Date.parse(mine.kickoff) - nowMs() < 24 * 3600e3 ? (mine.homeId === club ? pack.homeLine : pack.hype) : pack.cry, `${tname(club)} joue ${dayLabel(mine.kickoff).toLowerCase()}. ${pts(S.state.config.fanBonus)} points si ton score est exact`, { href: `#/match/${mine.matchday}/${mine.id}` }) : null,
+      S.state.leagues.length && !club ? line('Choisis ton club de cœur', `${pts(S.state.config.fanBonus)} points sur ses scores exacts, et des derbys contre tes potes`, { onclick: () => favTeamSheet(refresh) }) : null,
+      line('Règles et barème', `1, 2, 3 ou 5 points par match`, { href: '#/regles' })])].filter(Boolean));
   }
-  if (express && !open.length) list.append(empty('✅', 'Rien à pronostiquer', 'Tous les matchs de la journée sont partis ou déjà terminés.', h('a.btn', { href: '#/pronos' }, 'Voir la journée')));
 
-  const dayBar = h('div.days', { role: 'tablist', 'aria-label': 'Journées' }, S.state.matchdays.map((d) => {
-    const cls = ['day', d.n === n ? 'on' : '', d.n === S.state.currentMatchday ? 'cur' : '', d.liveNow ? 'live' : '', d.state === 'done' ? 'done' : ''].filter(Boolean).join('.');
-    const left = d.state !== 'done' && d.n === S.state.currentMatchday && d.myPreds < d.total;
-    return h('a.' + cls, { href: `#/pronos/${d.n}`, role: 'tab', 'aria-selected': String(d.n === n), 'aria-label': `Journée ${d.n}` }, h('b', `J${d.n}`), d.liveNow ? h('span', 'direct') : left ? h('i.todo') : h('span', dm(d.first)));
-  }));
-  setTimeout(() => { const on = dayBar.querySelector('.on'); if (on) dayBar.scrollLeft = on.offsetLeft - dayBar.clientWidth / 2 + on.clientWidth / 2; }, 0);
-
-  if (data.matches.some((m) => m.status === 'live') || (open[0] && Date.parse(open[0].kickoff) - nowMs() < 3600e3)) S.poll = refresh;
-  const done = md.state === 'done';
-  const cfg = S.state.config;
-  return h('div',
-    h('header.top', logo(30), h('div.grow', leaguePill(refresh)), bell()),
-    express ? h('div.row.between', h('h2', 'Prono express'), h('a.chip', { href: `#/pronos/${n}` }, 'Tout voir')) : dayBar,
-    h('div.row.between.wrap.gap-s', h('h2', `Journée ${n}`), done && S.league ? h('a.chip.volt', { href: `#/bilan/${n}` }, '🏆 Bilan de la journée') : null),
+  if (live.length || (open[0] && Date.parse(open[0].kickoff) - nowMs() < 3600e3)) S.poll = () => { if (!document.activeElement || !document.activeElement.matches('input')) refresh(); }; // jamais pendant la saisie
+  const root = h('div.pronos', appHead(refresh), head, ticks,
     express ? null : inboxCards(S.state.wagerInbox, async () => { refresh(); }),
-    duelBanner(data.duel),
-    express ? null : fanBanner(data),
-    h('div.mt-s', sum), fillBtn, primer,
-    S.state.leagues.length && !S.me.favTeam && !express ? h('button.card.row.gap.mt', { style: { width: '100%', textAlign: 'left' }, onclick: () => favTeamSheet(refresh) }, h('span', { style: { fontSize: '26px' } }, '❤️'), h('div.grow', h('b', 'Choisis ton club de cœur'), h('div.small.muted', `${pts(cfg.fanBonus)} pts sur ses scores exacts, et des derbys contre les clubs de tes potes.`)), icon('next', 16)) : null,
-    !S.state.leagues.length && !express ? h('div.card.hl.mt', h('h3', 'Joue contre ta clique'),
-      h('p.small.muted.mt-s', 'Tu es inscrit à la compétition globale. Crée ta clique pour débloquer le classement entre potes, le malus, l\'espionnage et la Gazette.'),
-      h('div.row.gap.mt', h('button.btn.sm.grow', { onclick: () => createLeagueSheet() }, 'Créer ma clique'), h('button.btn.sm.ghost.grow', { onclick: () => joinLeagueSheet() }, 'J\'ai un code'))) : null,
-    list,
-    open.length && !express ? h('a.scale', { href: '#/regles', 'aria-label': 'Barème, voir les règles' }, h('div', h('b', '1'), 'bon résultat'), h('div', h('b', '2'), 'bon écart'), h('div', h('b', '3'), 'score exact'), h('div', h('b', '5'), `exact, cote ≥ ${odd(cfg.upsetOdds)}`)) : null);
+    !S.state.leagues.length && !express ? h('div.note', h('b', 'Joue contre ta clique'), h('p', 'Crée-la pour débloquer le classement entre potes, les pièges, l\'espionnage et la Gazette.'), h('div.row.gap.mt', h('button.btn.sm.grow', { onclick: () => createLeagueSheet() }, 'Créer ma clique'), h('button.btn.sm.ghost.grow', { onclick: () => joinLeagueSheet() }, 'J\'ai un code'))) : null,
+    spotlight(), list, doneBox, extras);
+  paintHead(); paintExtras();
+  return root;
 }
 export { pickLeague };

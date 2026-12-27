@@ -46,7 +46,7 @@ app.get('/bienvenue', (req, res) => {
   const { invite, by } = req.query;
   const ok = typeof invite === 'string' && /^[\w-]{1,16}$/.test(invite);
   const enter = ok ? `/?invite=${invite}${typeof by === 'string' && /^\d{1,12}$/.test(by) ? `&amp;by=${by}` : ''}` : '/';
-  const og = [['og:type', 'website'], ['og:site_name', 'Cliquebet'], ['og:locale', 'fr_FR'], ['og:title', 'Cliquebet : assume ton prono'], ['og:description', 'Les pronos de Ligue 1 entre potes. Gratuit, sans argent, sur invitation.'], ['og:image', `${origin}/bienvenue/apercu.jpg`], ['og:image:width', '1200'], ['og:image:height', '630']]
+  const og = [['og:type', 'website'], ['og:site_name', 'Cliquebet'], ['og:locale', 'fr_FR'], ['og:title', 'Cliquebet : ça se joue entre nous'], ['og:description', 'Les pronos de Ligue 1 entre potes. Gratuit, sans argent, sur invitation.'], ['og:image', `${origin}/bienvenue/apercu.jpg?v=3`], ['og:image:width', '1200'], ['og:image:height', '630']]
     .map(([k, v]) => `<meta property="${k}" content="${esc(v)}">`).join('\n') + '\n<meta name="twitter:card" content="summary_large_image">';
   res.set('Cache-Control', 'no-cache').type('html').send(WELCOME.replace('<!--OG-->', () => og).replaceAll('<!--ENTRER-->', () => enter));
 });
@@ -81,11 +81,11 @@ function page(req) {
     let p = null;
     try { p = leagues.invitePreview(code, Number(req.query.by) || null); } catch { /* aperçu générique */ }
     if (p) {
-      title = `${p.inviter ? `${p.inviter} te défie` : 'Ta clique t\'attend'} sur Cliquebet 🍺`;
+      title = `${p.inviter ? `${p.inviter} te défie` : 'Ta clique t\'attend'} sur Cliquebet`;
       desc = `Pronos Ligue 1 entre potes · ${p.name} · ${p.size} joueur${p.size > 1 ? 's' : ''}${p.prize ? ` · À gagner : ${p.prize}` : ''}. Zéro argent.`;
     }
   }
-  const og = [['og:type', 'website'], ['og:site_name', 'Cliquebet'], ['og:locale', 'fr_FR'], ['og:title', title], ['og:description', desc], ['og:image', `${origin}/icons/og.png?v=2`], ['og:image:width', '1200'], ['og:image:height', '630']]
+  const og = [['og:type', 'website'], ['og:site_name', 'Cliquebet'], ['og:locale', 'fr_FR'], ['og:title', title], ['og:description', desc], ['og:image', `${origin}/icons/og.png?v=3`], ['og:image:width', '1200'], ['og:image:height', '630']]
     .map(([k, v]) => `<meta property="${k}" content="${esc(v)}">`).join('\n') + '\n<meta name="twitter:card" content="summary_large_image">';
   return PAGE.replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`).replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(desc)}">\n${og}`);
 }

@@ -551,7 +551,7 @@ test('aperçu de lien : un lien d\'invitation porte le nom de la clique, sans fa
   assert.match(html, /<meta property="og:title" content="[^"]* te défie sur Cliquebet/);
   assert.match(html, /Clique &lt;b&gt;&quot;OG&quot;&lt;\/b&gt;/);
   assert.ok(!html.includes('<b>"OG"</b>'));
-  assert.match(html, /og:image" content="http[^"]+\/icons\/og\.png\?v=2"/);
+  assert.match(html, /og:image" content="http[^"]+\/icons\/og\.png\?v=3"/);
   // Le code est appelé à une adresse propre à la version, que les caches peuvent garder sans risque
   const css = html.match(/href="(\/v\/[0-9a-f]{12}\/css\/app\.css)"/), js = html.match(/src="(\/v\/[0-9a-f]{12}\/js\/app\.js)"/);
   assert.ok(css && js);
@@ -570,7 +570,7 @@ test('page de présentation : autonome, invitation transmise, code douteux ignor
   const files = [...new Set([...html.matchAll(/(?:src="|url\('|<link[^>]*href=")(\/[^"']+)/g)].map((m) => m[1]))];
   assert.ok(files.length >= 6);
   for (const f of files) { assert.match(f, /^\/bienvenue\//); assert.equal((await fetch(root + f)).status, 200, f); }
-  assert.match(html, /og:image" content="http[^"]+\/bienvenue\/apercu\.jpg"/);
+  assert.match(html, /og:image" content="http[^"]+\/bienvenue\/apercu\.jpg\?v=3"/);
   const bad = await (await fetch(`${root}/bienvenue?invite=${encodeURIComponent('"><script>')}`)).text();
   assert.ok(!bad.includes('"><script>') && bad.includes('href="/"'));
   assert.equal((await fetch(`${root}/bienvenue/autre`)).status, 404);

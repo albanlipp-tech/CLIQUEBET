@@ -61,6 +61,15 @@ function crowd(matchId) {
   });
 }
 
+// Avant le match : la probabilité de chaque score (cotes, modèle, matchs comparables depuis 1993)
+function chances(m, cfg) {
+  return cached(`chances:${m.id}`, 300000, () => {
+    const M = stats.build(), odds = m.odds_home ? { home: m.odds_home, draw: m.odds_draw, away: m.odds_away } : null;
+    const x = stats.predict(M, m.home_id, m.away_id, odds, cfg);
+    return x ? { top: x.topScores.slice(0, 4).map((s) => ({ h: s.h, a: s.a })), grid: x.grid, seen: x.seen, similar: x.similar, market: x.fromMarket } : null;
+  });
+}
+
 function matchView(m, user, preds, spied, cfg, t) {
   const started = isStarted(m, t);
   const scored = hasScore(m);
@@ -87,6 +96,7 @@ function matchView(m, user, preds, spied, cfg, t) {
     others,
     malusHits: scored ? preds.filter((p) => predictionPoints(p, m, cfg).malusHit).map((p) => p.user_id) : [],
     crowd: started ? crowd(m.id) : null,
+    chances: started || m.status !== 'scheduled' ? null : chances(m, cfg),
   };
 }
 

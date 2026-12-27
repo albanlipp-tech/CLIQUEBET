@@ -1,6 +1,6 @@
 // Stats : classement de Ligue 1, tendances du championnat, fiche d'équipe.
 import { S, api, h, badge, formDots, seg, tile, nth, dm, RES } from './lib.js';
-import { top, bell } from './app.js';
+import { top } from './app.js';
 import { squadStatus, squadList } from './players.js';
 import { boardBlock } from './scout.js';
 
@@ -18,7 +18,7 @@ export async function statsPage({ refresh }) {
       h('tbody', rows.map(({ t, r }, i) => h('tr', { style: { cursor: 'pointer' }, onclick: () => { location.hash = `#/equipe/${t.teamId}`; } },
         h('td', h('a.row.gap-s', { href: `#/equipe/${t.teamId}`, style: { boxShadow: `inset 3px 0 0 ${zone(i)}`, paddingLeft: '8px' } }, h('b.num', { style: { width: '18px' } }, i + 1), badge(t.teamId, 24), h('span.ellip', { style: { maxWidth: '92px' } }, S.teams.get(t.teamId).name))),
         h('td', r.p), h('td', r.w), h('td', r.d), h('td', r.l), h('td', (r.gd > 0 ? '+' : '') + r.gd), venue === 'all' ? h('td.muted', dec(t.xgf, 1)) : null, h('td.strong', r.pts)))))),
-    venue === 'all' ? h('p.tiny.muted.mt-s', 'Vert : Ligue des champions · Bleu : barrage · Orange : barrage de relégation · Rouge : relégation. xG : buts attendus par match, estimés par l\'app à partir des tirs.') : null,
+    venue === 'all' ? h('p.tiny.muted.mt-s', 'Premier trait : Ligue des champions. Bleu : barrage. Jaune : barrage de relégation. Rose : relégation. xG : buts attendus par match, estimés par l\'app à partir des tirs.') : null,
     h('div.sect', h('h2', 'Forme du moment')),
     h('div.list', d.table.slice().sort((a, b) => b.form.filter((x) => x === 'W').length * 3 + b.form.filter((x) => x === 'D').length - (a.form.filter((x) => x === 'W').length * 3 + a.form.filter((x) => x === 'D').length)).slice(0, 6)
       .map((t) => h('a.li', { href: `#/equipe/${t.teamId}` }, badge(t.teamId, 30), h('span.grow', S.teams.get(t.teamId).name), formDots(t.form)))));
@@ -31,7 +31,7 @@ export async function statsPage({ refresh }) {
     h('div.sect', h('h2', 'Les scores qui tombent le plus')),
     h('div.card', L.topScores.map((s) => h('div.row.gap', { style: { padding: '6px 0' } }, h('b.num', { style: { width: '44px', fontSize: '20px' } }, s.score), h('div.progress.grow', h('i', { style: { width: Math.min(100, s.pct * 6) + '%' } })), h('span.small.muted', { style: { width: '42px', textAlign: 'right' } }, s.pct + ' %'))),
       h('p.tiny.muted.mt-s', 'Un indice pour tes scores exacts : le 2-1, le 1-1 et le 1-0 reviennent bien plus souvent que les scores fleuves.')));
-  return h('div', h('header.top', h('h1', 'Stats'), bell()), h('a.li.jr-entry', { href: '#/joueurs' }, h('span', '🧑‍🤝‍🧑'), h('div.grow', h('b', 'Joueurs de Ligue 1'), h('div.tiny.muted', 'Annuaire, fiches scout, valeurs, blessés')), h('span.muted', '›')), seg([['table', 'Classement L1'], ['trends', 'Tendances']], tab, (v) => { tab = v; refresh(); }), tab === 'table' ? table : trends);
+  return h('div', top('Ligue 1', { back: '#/scout' }), h('a.li.jr-entry', { href: '#/joueurs' }, h('div.grow', h('b', 'Joueurs de Ligue 1'), h('div.tiny.muted', 'Annuaire, fiches scout, valeurs, blessés')), h('span.muted', 'Voir')), seg([['table', 'Classement L1'], ['trends', 'Tendances']], tab, (v) => { tab = v; refresh(); }), tab === 'table' ? table : trends);
 }
 
 export async function teamPage({ args }) {
@@ -45,7 +45,7 @@ export async function teamPage({ args }) {
   return h('div',
     top(T.name, { back: true }),
     h('div.card.center', badge(id, 72), h('h2.mt-s', T.name), h('p.muted', `${nth(t.rank)} sur ${t.teams} · ${t.overall.pts} pts · ${rec(t.overall)}`), t.streak && t.streak.n >= 2 && streak ? h('span.chip.volt.mt-s', `${t.streak.n} ${streak}`) : null,
-      S.me.favTeam === id ? h('div.mt-s', h('span.chip.gold', '❤️ Ton club de cœur')) : null),
+      S.me.favTeam === id ? h('div.mt-s', h('span.chip.gold', 'Ton club de cœur')) : null),
     h('div.tiles.mt', tile(t.overall.winPct + ' %', 'de victoires', 'volt'), tile(dec(t.avg.gf), 'buts marqués / match'), tile(dec(t.avg.ga), 'buts encaissés / match')),
     h('div.tiles.four.mt-s', tile(dec(t.avg.xgf), 'xG estimé pour'), tile(dec(t.avg.xga), 'xG estimé contre'), tile(dec(t.avg.shots, 1), 'tirs / match'), tile(Math.round(t.avg.poss) + ' %', 'possession')),
     h('div.sect', h('h2', 'Domicile / extérieur')),

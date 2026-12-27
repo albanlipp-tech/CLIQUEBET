@@ -3,7 +3,6 @@ import { say, S, api, h, icon, toast, fail, sheet, avatar, seg, plural, countdow
 import { loadState } from './app.js';
 
 const me = () => S.me.id;
-const who = (p) => (p.id === me() ? 'toi' : p.name);
 const Who = (p) => (p.id === me() ? 'Toi' : p.name);
 
 // Lancer un pari : sur un match précis ou sur toute la journée
@@ -25,14 +24,14 @@ export async function wagerSheet({ matchId = null, matchday, label, leagueId = S
     } }, 'Lancer le pari');
     function paint() {
       people.replaceChildren(...members.map(([id, u]) => h('button' + (id === target ? '.on' : ''), { 'aria-pressed': String(id === target), onclick: () => { target = id; paint(); } }, avatar(u.emoji, 40, id), h('span', u.name))));
-      stakes.replaceChildren(...S.state.stakes.map((s) => h('button' + (s.label === stake ? '.on' : ''), { 'aria-pressed': String(s.label === stake), onclick: () => { preset = stake = s.label; custom.value = ''; paint(); } }, h('span', s.emoji), s.label)));
+      stakes.replaceChildren(...S.state.stakes.map((s) => h('button' + (s.label === stake ? '.on' : ''), { 'aria-pressed': String(s.label === stake), onclick: () => { preset = stake = s.label; custom.value = ''; paint(); } }, s.label)));
       scopeBox.replaceChildren(matchId ? seg([['match', 'Sur ce match'], ['day', `Sur toute la J${matchday}`]], scope, (v) => { scope = v; paint(); }) : h('p.small.muted', `Sur toute la journée ${matchday}`));
       const t = target ? members.find(([id]) => id === target)[1].name : '…';
       line.replaceChildren('Je parie ', h('b', stake.toLowerCase()), ' avec ', h('b', t), scope === 'match' ? ` sur ${label}.` : ` sur la journée ${matchday}.`);
     }
     paint();
     return [h('div.tiny.muted', { style: { marginBottom: '6px' } }, 'Contre qui ?'), people, h('div.tiny.muted', { style: { margin: '14px 0 6px' } }, 'On parie quoi ?'), stakes, h('div.mt-s', custom), h('div.mt', scopeBox), line,
-      h('p.tiny.muted', scope === 'match' ? 'Celui qui marque le moins de points sur ce match régale. Égalité : chacun garde sa mise.' : 'Celui qui marque le moins de points sur la journée (malus et derbys compris) régale. Égalité : chacun garde sa mise.'),
+      h('p.tiny.muted', scope === 'match' ? 'Celui qui marque le moins de points sur ce match régale. Égalité : chacun garde sa mise.' : 'Celui qui marque le moins de points sur la journée (pièges et derbys compris) régale. Égalité : chacun garde sa mise.'),
       btn, h('p.tiny.muted.center.mt-s', 'Un pari d\'honneur entre potes : aucun argent ne passe par l\'app.')];
   });
 }
@@ -43,7 +42,7 @@ const once = (fn) => async (e) => { const bs = [...e.currentTarget.parentElement
 
 // Défis reçus, à accepter ou refuser (écran Pronos et page de la clique)
 export function inboxCards(list, refresh) {
-  return (list || []).map((w) => h('div.card.wager.mt', h('div.row.gap', avatar(w.from.emoji, 40, w.from.id), h('div.grow', h('b', `${w.from.name} te parie ${w.stake.toLowerCase()} ${w.emoji}`), h('div.small.muted', `${w.label} · réponse avant ${countdown(w.deadline) || 'le coup d\'envoi'}`))),
+  return (list || []).map((w) => h('div.card.wager.mt', h('div.row.gap', avatar(w.from.emoji, 40, w.from.id), h('div.grow', h('b', `${w.from.name} te parie ${w.stake.toLowerCase()}`), h('div.small.muted', `${w.label}. Réponse avant ${countdown(w.deadline) || 'le coup d\'envoi'}`))),
     h('div.row.gap.mt', h('button.btn.sm.grow', { onclick: once(() => act(w, 'accept', refresh, `Pari tenu ! ${say('cheers', '')}`.trim())) }, 'Je relève'), h('button.btn.sm.ghost', { onclick: once(() => act(w, 'decline', refresh, 'Pari refusé')) }, 'Pas cette fois'))));
 }
 
@@ -52,27 +51,30 @@ export function wagerChip(m, data) {
   const w = (data.myWagers || []).find((x) => x.scope === 'match' && x.matchId === m.id);
   if (!w) return null;
   const mine = w.from.id === me(), other = mine ? w.to : w.from, stake = w.stake.toLowerCase();
-  if (w.status === 'pending') return h('span.chip.gold', mine ? `⏳ ${other.name} n'a pas encore relevé` : `${w.emoji} ${other.name} te défie : réponds en haut`);
-  if (w.status === 'accepted') return h('span.chip.gold', `${w.emoji} ${w.stake} en jeu contre ${other.name}`);
-  if (w.status === 'draw') return h('span.chip', `🤝 Égalité avec ${other.name}, personne ne régale`);
-  return w.winnerId === me() ? h('span.chip.volt', `${w.emoji} ${other.name} te doit ${stake}`) : h('span.chip.coral', `${w.emoji} Tu dois ${stake} à ${other.name}`);
+  if (w.status === 'pending') return h('span.chip.gold', mine ? `${other.name} n'a pas encore relevé` : `${other.name} te défie : réponds dans Clique`);
+  if (w.status === 'accepted') return h('span.chip.gold', `${w.stake} en jeu contre ${other.name}`);
+  if (w.status === 'draw') return h('span.chip', `Égalité avec ${other.name}, personne ne régale`);
+  return w.winnerId === me() ? h('span.chip.volt', `${other.name} te doit ${stake}`) : h('span.chip.coral', `Tu dois ${stake} à ${other.name}`);
 }
 
 // L'ardoise : qui doit quoi à qui, paris en cours, derniers résultats
 export async function ardoise(leagueId, refresh, { matchday } = {}) {
   const v = await api(`/leagues/${leagueId}/wagers`);
-  const vs = (w) => h('span.small', h('b', Who(w.from)), ' vs ', h('b', Who(w.to)));
-  const debt = (w) => { const win = w.winnerId === w.from.id ? w.from : w.to, lose = w.winnerId === w.from.id ? w.to : w.from;
-    return h('div.li', h('span', { style: { fontSize: '24px' } }, w.emoji), h('div.grow', lose.id === me() ? h('div', 'Tu dois ', h('b', w.stake.toLowerCase()), ' à ', h('b', win.name)) : win.id === me() ? h('div', h('b', lose.name), ' te doit ', h('b', w.stake.toLowerCase())) : h('div', h('b', lose.name), ' doit ', h('b', w.stake.toLowerCase()), ' à ', h('b', win.name)), h('div.tiny.muted', win.score == null || lose.score == null ? w.label : `${w.label} · ${plural(win.score, 'pt')} à ${lose.score}`)), // points des deux parieurs, pas le score du match
-      win.id === me() ? h('button.chip.volt', { onclick: once(() => act(w, 'settle', refresh, 'Dette réglée, ardoise effacée', leagueId)) }, 'Marquer comme réglé') : lose.id === me() ? h('span.chip.coral', 'À régler') : null); };
+  const vs = (w) => h('span', h('b', Who(w.from)), ' contre ', h('b', Who(w.to)));
+  const un = (w) => w.stake.toLowerCase();
+  const debt = (w) => { const win = w.winnerId === w.from.id ? w.from : w.to, lose = w.winnerId === w.from.id ? w.to : w.from, mine = win.id === me(), owe = lose.id === me();
+    return h('div.li', avatar(null, 36, owe ? win.id : lose.id), h('div.grow', h('b', owe ? `Tu dois ${un(w)} à ${win.name}` : mine ? `${lose.name} te doit ${un(w)}` : `${lose.name} doit ${un(w)} à ${win.name}`),
+      h('div.small.muted', win.score == null || lose.score == null ? w.label : `${w.label}, ${plural(win.score, 'point')} à ${lose.score}`)), // points des deux parieurs, pas le score du match
+      mine ? h('button.btn.sm.ghost', { type: 'button', onclick: once(() => act(w, 'settle', refresh, 'Dette réglée, ardoise effacée', leagueId)) }, 'C\'est réglé') : owe ? h('span.small.muted', 'À régler') : null); };
+  const other = (w) => (w.from.id === me() ? w.to : w.to.id === me() ? w.from : null);
   return h('div',
-    h('div.sect', h('h2', 'Paris de potes'), h('button', { onclick: () => wagerSheet({ matchday: matchday || S.state.currentMatchday, leagueId, after: refresh }) }, '+ Lancer un pari')),
+    h('div.sect', h('h2', 'L\'ardoise')),
     inboxCards(v.inbox.map((w) => ({ ...w, leagueId })), refresh),
-    v.debts.length ? h('div.card.ardoise', h('div.kicker', 'L\'ardoise de la clique'), v.debts.map(debt),
-      v.table.length > 1 ? h('p.tiny.mt-s', v.table.filter((t) => t.owes).map((t) => `${t.name} : ${plural(t.owes, 'dette')}`).join(' · ')) : null)
-      : h('div.card', h('b', '🍺 L\'ardoise est vierge'), h('p.small.muted.mt-s', 'Parie une bière, un kebab ou une corvée avec un pote sur un match ou sur la journée. Le perdant régale, et l\'app s\'en souvient.')),
-    v.running.length || v.sent.length ? h('div.list.mt-s', v.running.map((w) => h('div.li', h('span', { style: { fontSize: '22px' } }, w.emoji), h('div.grow', vs(w), h('div.tiny.muted', `${w.stake} · ${w.label}`)), h('span.chip.volt', 'En jeu'))),
-      v.sent.map((w) => h('div.li', h('span', { style: { fontSize: '22px' } }, w.emoji), h('div.grow', h('span.small', 'Tu défies ', h('b', w.to.name)), h('div.tiny.muted', `${w.stake} · ${w.label}`)), h('button.chip', { onclick: once(() => act(w, 'cancel', refresh, 'Pari retiré', leagueId)) }, 'Retirer')))) : null,
-    v.history.length ? h('details.mt-s', h('summary.small.muted', `Derniers paris (${v.history.length})`), h('div.list.mt-s', v.history.map((w) => h('div.li', h('span', { style: { fontSize: '20px' } }, w.emoji), h('div.grow', vs(w), h('div.tiny.muted', `${w.stake} · ${w.label}`)),
-      h('span.small.muted', w.status === 'draw' ? `Égalité, ${plural(w.from.score, 'pt')} partout` : `${w.winnerId === me() ? 'Tu gagnes' : `${(w.winnerId === w.from.id ? w.from : w.to).name} gagne`}${w.settled ? ' · réglé' : ''}`))))) : null);
+    v.debts.length || v.running.length || v.sent.length ? h('div.list.plain', v.debts.map(debt),
+      v.running.map((w) => { const o = other(w); return h('div.li', avatar(null, 36, (o || w.from).id), h('div.grow', o ? h('b', `${w.stake} contre ${o.name}`) : vs(w), h('div.small.muted', o ? /^Journée/.test(w.label) ? `Sur la ${w.label.replace(/^J/, 'j')}` : w.label : `${w.stake}, ${w.label}`)), h('span.hot', 'En jeu')); }),
+      v.sent.map((w) => h('div.li', avatar(null, 36, w.to.id), h('div.grow', h('b', `Tu défies ${w.to.name}`), h('div.small.muted', `${w.stake}, ${w.label}`)), h('button.btn.sm.ghost', { type: 'button', onclick: once(() => act(w, 'cancel', refresh, 'Pari retiré', leagueId)) }, 'Retirer'))))
+      : h('p.muted', 'Rien à régler. Parie une bière, un kebab ou une corvée sur un match ou sur la journée : le perdant régale, et l\'app s\'en souvient.'),
+    h('button.btn.block.mt', { type: 'button', onclick: () => wagerSheet({ matchday: matchday || S.state.currentMatchday, leagueId, after: refresh }) }, 'Lancer un pari'),
+    v.history.length ? h('details.more', h('summary', h('span', `Derniers paris (${v.history.length})`), icon('down', 18)), h('div.list.plain', v.history.map((w) => h('div.li', h('div.grow', vs(w), h('div.small.muted', `${w.stake}, ${w.label}`)),
+      h('span.small.muted', w.status === 'draw' ? `Égalité, ${plural(w.from.score, 'pt')} partout` : `${w.winnerId === me() ? 'Tu gagnes' : `${(w.winnerId === w.from.id ? w.from : w.to).name} gagne`}${w.settled ? ', réglé' : ''}`))))) : null);
 }

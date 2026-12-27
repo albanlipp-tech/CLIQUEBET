@@ -1,13 +1,13 @@
 // Scout : le poste d'observation de la Ligue 1. Ton club de cœur d'abord (ou le championnat si tu n'en as pas),
 // les palettes tactiques des 18 clubs, les chiffres de la saison, et le scout IA pour poser tes questions.
-import { S, api, h, badge, icon, seg, tile, formDots, nth, dm, hhmm, fanPack, fanOn, team, toast } from './lib.js';
-import { bell } from './app.js';
+import { dayLabel, S, api, h, badge, icon, seg, tile, formDots, nth, hhmm, team, toast } from './lib.js';
+import { appHead } from './app.js';
 import { face, note, eur } from './players.js';
 import { shareBoard } from './share.js';
 
 const dec = (x, n = 1) => (x == null ? '–' : Number(x).toFixed(n).replace('.', ','));
 const tname = (id) => team(id).name;
-const ST = { blesse: ['🩹', 'blessé'], suspendu: ['🟥', 'suspendu'], incertain: ['❓', 'incertain'], autre: ['⛔', 'absent'] };
+const ST = { blesse: ['+', 'blessé'], suspendu: ['!', 'suspendu'], incertain: ['?', 'incertain'], autre: ['–', 'absent'] };
 
 // --- Palette tactique ---------------------------------------------------------------------------------------------
 // Tracé du terrain (vue de dessus, but adverse en haut).
@@ -92,7 +92,7 @@ const rec = (r) => `${r.w}V ${r.d}N ${r.l}D`;
 const leaderRow = (label, p, value) => (p ? h('a.li.jr-row', { href: `#/joueurs/${p.id}` }, face(p, 36), h('div.grow', h('div.jr-name.ellip', p.name), h('div.tiny.muted', label)), value) : null);
 
 function clubSection(fav, t, status, squad) {
-  const T = team(fav), pack = fanOn() ? fanPack(fav) : null;
+  const T = team(fav);
   const streak = { wins: 'victoires de suite', losses: 'défaites de suite', unbeaten: 'matchs sans défaite', winless: 'matchs sans victoire', draws: 'nuls de suite' }[t.streak && t.streak.type];
   const next = t.next[0];
   const all = squad ? [...squad.G, ...squad.D, ...squad.M, ...squad.A] : [];
@@ -100,18 +100,16 @@ function clubSection(fav, t, status, squad) {
   const scorer = best((p) => p.g * 1000 - p.min, (p) => p.g > 0), passer = best((p) => p.a * 1000 - p.min, (p) => p.a > 0), rated = best((p) => p.r || 0, (p) => p.r != null && p.min >= 270);
   const c = status && status.counts;
   return [
-    h('a.card.scout-club' + (pack ? '.fancard' : ''), { href: `#/equipe/${fav}` },
-      h('div.row.gap', badge(fav, 56), h('div.grow', h('div.scout-kicker', 'Ton club'), h('h2', T.name), h('div.small.muted', `${nth(t.rank)} sur ${t.teams} · ${t.overall.pts} pts · ${rec(t.overall)}`)), formDots(t.form.map((f) => f.res))),
-      pack ? h('div.small.mt-s', h('span.club-ink', pack.cry), h('span.muted', ` · ${pack.fans} · ${pack.home}`)) : null,
-      h('div.row.gap-s.wrap.mt-s', t.streak && t.streak.n >= 2 && streak ? h('span.chip.volt', `${t.streak.n} ${streak}`) : null,
-        c && c.absent ? h('span.chip.coral', `🩹 ${c.absent} absent${c.absent > 1 ? 's' : ''}${c.regulars ? ` dont ${c.regulars} titulaire${c.regulars > 1 ? 's' : ''}` : ''}`) : c ? h('span.chip', 'Effectif au complet') : null)),
-    next ? h('a.li.card.mt-s', { href: `#/match/${next.matchday}/${next.matchId}` }, badge(next.oppId, 32),
-      h('div.grow', h('div.tiny.muted', `Prochain match · J${next.matchday}`), h('b', `${next.home ? 'Contre' : 'À'} ${tname(next.oppId)}`), h('div.tiny.muted', `${dm(next.kickoff)} à ${hhmm(next.kickoff)} · adversaire ${nth(next.oppRank)}`)), h('span.muted', '›')) : null,
-    h('div.tiles.four.mt-s', tile(t.overall.winPct + ' %', 'de victoires', 'volt'), tile(dec(t.avg.gf, 2), 'buts / match'), tile(dec(t.avg.xgf, 2), 'xG pour'), tile(dec(t.avg.xga, 2), 'xG contre')),
+    h('div.club-card',
+      h('a.row.gap', { href: `#/equipe/${fav}` }, badge(fav, 50), h('div.grow', h('b', T.name), h('div.small.muted', t.streak && t.streak.n >= 2 && streak ? `${t.streak.n} ${streak}` : rec(t.overall))), h('div.club-rk', h('b', nth(t.rank)), h('span', `${t.overall.pts} points`))),
+      next ? h('a.club-next', { href: `#/match/${next.matchday}/${next.matchId}` }, h('span', h('b', `${next.home ? 'Reçoit' : 'Va à'} ${tname(next.oppId)}`), ` ${dayLabel(next.kickoff).toLowerCase()}, ${hhmm(next.kickoff)}`), icon('next', 16)) : null,
+      c && c.absent ? h('a.club-next', { href: `#/equipe/${fav}` }, h('span', h('b', `${c.absent} absent${c.absent > 1 ? 's' : ''}`), c.regulars ? ` dont ${c.regulars} titulaire${c.regulars > 1 ? 's' : ''}` : ''), icon('next', 16)) : null),
+    h('details.more', h('summary', h('span', `${T.name} en chiffres`), icon('down', 18)),
+    h('div.tiles.four', tile(t.overall.winPct + ' %', 'de victoires'), tile(dec(t.avg.gf, 2), 'buts / match'), tile(dec(t.avg.xgf, 2), 'xG pour'), tile(dec(t.avg.xga, 2), 'xG contre')),
     scorer || passer || rated ? h('div.list.mt-s', leaderRow('Meilleur buteur du club', scorer, scorer ? h('div.jr-val', h('b.num', scorer.g), h('span', 'buts')) : null),
       leaderRow('Meilleur passeur', passer, passer ? h('div.jr-val', h('b.num', passer.a), h('span', 'passes')) : null),
       leaderRow('Meilleure note Cliquebet', rated, rated ? note(rated.r) : null)) : null,
-    squad && squad.value ? h('p.tiny.muted.mt-s', `Valeur de l'effectif : ${eur(squad.value)} (${squad.valued} joueurs renseignés).`) : null,
+    squad && squad.value ? h('p.tiny.muted.mt-s', `Valeur de l'effectif : ${eur(squad.value)} (${squad.valued} joueurs renseignés).`) : null),
   ];
 }
 
@@ -122,21 +120,20 @@ function leagueSection(table) {
   const formPts = (x) => x.form.reduce((s, r) => s + (r === 'W' ? 3 : r === 'D' ? 1 : 0), 0);
   const hot = by(formPts), cold = by((x) => -formPts(x));
   const row = (label, x, value) => h('a.li', { href: `#/equipe/${x.teamId}` }, badge(x.teamId, 32), h('div.grow', h('div.tiny.muted', label), h('b', tname(x.teamId))), value);
-  const cur = S.state.matchdays.find((m) => m.n === S.state.currentMatchday);
   return [
-    h('a.card.scout-club', { href: `#/equipe/${leader.teamId}` },
-      h('div.row.gap', badge(leader.teamId, 56), h('div.grow', h('div.scout-kicker', 'Le leader'), h('h2', tname(leader.teamId)), h('div.small.muted', `${leader.pts} pts · ${rec(leader)}${second ? ` · ${leader.pts - second.pts} pt${leader.pts - second.pts > 1 ? 's' : ''} d'avance sur ${tname(second.teamId)}` : ''}`)), formDots(leader.form))),
+    h('div.club-card', h('a.row.gap', { href: `#/equipe/${leader.teamId}` }, badge(leader.teamId, 50), h('div.grow', h('b', tname(leader.teamId)), h('div.small.muted', second ? `${leader.pts - second.pts} point${leader.pts - second.pts > 1 ? 's' : ''} d'avance sur ${tname(second.teamId)}` : rec(leader))), h('div.club-rk', h('b', '1er'), h('span', `${leader.pts} points`)))),
     h('div.list.mt-s',
       row('Meilleure attaque', attack, h('div.jr-val', h('b.num', attack.gf), h('span', 'buts'))),
       row('Meilleure défense', defence, h('div.jr-val', h('b.num', defence.ga), h('span', 'encaissés'))),
       row('En forme', hot, formDots(hot.form)),
       cold.teamId !== hot.teamId ? row('En panne', cold, formDots(cold.form)) : null),
-    cur ? h('a.li.card.mt-s', { href: `#/pronos/${cur.n}` }, h('span', { style: { fontSize: '22px' } }, '🗓️'), h('div.grow', h('b', `Journée ${cur.n}`), h('div.tiny.muted', `${cur.total} matchs · du ${dm(cur.first)} au ${dm(cur.last)}`)), h('span.muted', '›')) : null,
-    h('a.card.hl.mt-s.row.gap', { href: '#/moi' }, h('span', { style: { fontSize: '24px' } }, '❤️'), h('div.grow', h('b', 'Choisis ton club de cœur'), h('div.small.muted', 'Le Scout s\'ouvrira sur lui : sa forme, son onze, ses absents, son prochain match.')), h('span.muted', '›')),
+    h('a.li', { href: '#/moi' }, h('div.grow', h('b', 'Choisis ton club de cœur'), h('div.small.muted', 'Le Scout s\'ouvrira sur lui : sa forme, son onze, ses absents')), icon('next', 16)),
   ];
 }
 
-export async function scoutPage() {
+let scoutRefresh = () => {};
+export async function scoutPage({ refresh }) {
+  scoutRefresh = refresh;
   const fav = S.me.favTeam || 0;
   const quiet = (p) => p.catch(() => null);
   const [lg, t, status, squad, tops, ai] = await Promise.all([
@@ -154,14 +151,14 @@ export async function scoutPage() {
     picker.querySelectorAll('button').forEach((b) => { const on = Number(b.dataset.id) === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); if (on && scroll) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
     boardBox.replaceChildren(boardBlock(id, { title: true }));
   };
-  table.forEach((x) => picker.append(h('button', { type: 'button', role: 'tab', 'data-id': x.teamId, 'aria-label': tname(x.teamId), onclick: () => pick(x.teamId) }, badge(x.teamId, 34))));
+  table.forEach((x) => picker.append(h('button', { type: 'button', role: 'tab', 'data-id': x.teamId, 'aria-label': tname(x.teamId), onclick: () => pick(x.teamId) }, badge(x.teamId, 28), h('small', team(x.teamId).abbr))));
   pick(view.team);
   setTimeout(() => { const on = picker.querySelector('.on'); if (on) picker.scrollLeft = Math.max(0, on.offsetLeft - picker.clientWidth / 2 + 24); }, 0);
 
   // Classement resserré : le haut du tableau, et ton club s'il est plus bas
   const favRow = fav ? table.find((x) => x.teamId === fav) : null;
   const shown = table.slice(0, 5).concat(favRow && favRow.rank > 5 ? [favRow] : []);
-  const mini = h('div.card', { style: { padding: '4px 8px' } }, h('table.t', h('thead', h('tr', h('th', 'Équipe'), h('th', 'J'), h('th', '+/−'), h('th', 'Pts'))),
+  const mini = h('div', h('table.t', h('thead', h('tr', h('th', 'Équipe'), h('th', 'J'), h('th', 'Diff.'), h('th', 'Pts'))),
     h('tbody', shown.map((x, i) => h('tr' + (x.teamId === fav ? '.me' : ''), { style: { cursor: 'pointer' }, onclick: () => { location.hash = `#/equipe/${x.teamId}`; } },
       h('td', h('a.row.gap-s', { href: `#/equipe/${x.teamId}`, style: { paddingLeft: '8px', borderTop: i === 5 ? '1px dashed var(--line)' : null } }, h('b.num', { style: { width: '18px' } }, x.rank), badge(x.teamId, 24), h('span.ellip', { style: { maxWidth: '130px' } }, tname(x.teamId)))),
       h('td', x.p), h('td', (x.gd > 0 ? '+' : '') + x.gd), h('td.strong', x.pts))))));
@@ -170,19 +167,26 @@ export async function scoutPage() {
     items.map((p, i) => h('div.row.gap-s', h('b.num', i + 1), p.ph ? face(p, 22) : badge(p.teamId, 18), h('span.grow.ellip', p.name), h('b.num', val(p))))) : null);
   const topCards = T ? [topCard('Buteurs', T.goals, (p) => p.g), topCard('Passeurs', T.assists, (p) => p.a), topCard('Meilleures notes', T.rating, (p) => dec(p.r, 1))].filter(Boolean) : [];
 
-  return h('div',
-    h('header.top', h('h1', 'Scout'), bell()),
-    h('a.li.card.scout-ai', { href: '#/coach' }, h('span.scout-ai-ico', icon('spark', 22)), h('div.grow', h('b', 'Scout IA'), h('div.tiny.muted', ai && ai.enabled ? 'Pronos sûrs, coups contre la cote, blessés : pose ta question.' : 'L\'analyste à qui poser tes questions (pas encore activé sur ce serveur).')), h('span.muted', '›')),
-    h('div.sect', h('h2', fav && t ? 'Mon club' : 'La Ligue 1 en ce moment'), fav && t ? h('a', { href: `#/equipe/${fav}` }, 'Fiche complète') : null),
+  // La question part dans la discussion avec le Scout IA
+  const ask = (q) => { try { sessionStorage.setItem('cb_coach', JSON.stringify({ q })); } catch { /* ignore */ } location.hash = '#/coach'; };
+  const q = h('input', { type: 'text', maxLength: 600, 'aria-label': 'Ta question au Scout', placeholder: fav ? `Qui est blessé à ${tname(fav)} ?` : 'Qui est en forme en ce moment ?' });
+  const on = ai && ai.enabled, st_ = fav && t && t.streak && t.streak.n >= 2 ? { wins: 'victoires de suite', losses: 'défaites de suite', unbeaten: 'matchs sans défaite', winless: 'matchs sans victoire', draws: 'nuls de suite' }[t.streak.type] : null;
+  return h('div', appHead(() => scoutRefresh()),
+    on ? [h('h1.title', 'Un doute ? Demande au Scout.'),
+      h('form.ask', { onsubmit: (e) => { e.preventDefault(); if (q.value.trim()) ask(q.value.trim()); } }, q, h('button', { type: 'submit', 'aria-label': 'Envoyer' }, icon('up', 20))),
+      h('div.list.plain', ['Mes trois pronos les plus sûrs de la journée', 'Où tenter un coup contre la cote', 'Quel match doubler cette semaine'].map((x) => h('button.li', { type: 'button', onclick: () => ask(x) }, h('span.grow', x), icon('next', 16))))]
+      : [h('h1.title', fav && t ? `${tname(fav)} est ${nth(t.rank)}${st_ ? `, ${t.streak.n} ${st_}` : ''}.` : 'La Ligue 1 en ce moment.'), h('p.lede', 'Le Scout IA répondra à tes questions dès que sa clé sera installée.')],
+    h('div.sect', h('h2', fav && t ? 'Ton club' : 'Le leader')),
     fav && t ? clubSection(fav, t, status, squad) : leagueSection(table),
+    h('div.sect', h('h2', 'Ligue 1'), h('a', { href: '#/stats' }, 'Tout voir')),
+    mini,
     h('div.sect', h('h2', 'Palettes tactiques')),
     picker, boardBox,
-    h('div.sect', h('h2', 'La Ligue 1 en chiffres'), h('a', { href: '#/stats' }, 'Classement complet')),
-    mini,
+    h('div.sect', h('h2', 'La saison en chiffres')),
     topCards.length ? h('div.jr-tops.mt', topCards) : null,
     h('div.tiles.mt', tile(dec(L.avgGoals, 2), 'buts par match', 'volt'), tile(L.homeWinPct + ' %', 'victoires à domicile'), tile(L.over25Pct + ' %', 'plus de 2,5 buts')),
     h('div.list.mt',
-      h('a.li', { href: '#/joueurs' }, h('span', { style: { fontSize: '20px' } }, '🧑‍🤝‍🧑'), h('div.grow', h('b', 'Tous les joueurs'), h('div.tiny.muted', 'Annuaire, fiches scout, photos, blessés')), h('span.muted', '›')),
-      h('a.li', { href: '#/stats' }, h('span', { style: { fontSize: '20px' } }, '📊'), h('div.grow', h('b', 'Classement et tendances'), h('div.tiny.muted', 'Domicile, extérieur, forme, scores les plus fréquents')), h('span.muted', '›'))),
+      h('a.li', { href: '#/joueurs' }, h('div.grow', h('b', 'Tous les joueurs'), h('div.tiny.muted', 'Annuaire, fiches scout, photos, blessés')), icon('next', 16)),
+      h('a.li', { href: '#/stats' }, h('div.grow', h('b', 'Classement et tendances'), h('div.tiny.muted', 'Domicile, extérieur, forme, scores les plus fréquents')), icon('next', 16))),
     h('p.tiny.muted.mt', `Chiffres calculés sur les ${L.played} matchs joués cette saison. Les compos viennent des feuilles de match ; le onze type est une estimation de l'app, pas une annonce du club.`));
 }

@@ -1,5 +1,5 @@
 // Scout IA : discussion avec un analyste Ligue 1 nourri des données de l'app (rangée dans l'onglet Scout).
-import { S, api, h, icon, fail, empty } from './lib.js';
+import { api, h, icon, fail, empty } from './lib.js';
 import { top } from './app.js';
 
 const history = []; // la conversation vit le temps de la session
@@ -19,14 +19,14 @@ function md(text) {
   }
   return out;
 }
-const SUGG = ['Quels sont les 3 pronos les plus sûrs de la journée ?', 'Sur quel match poser mon bonus ×2 ?', 'Quel match sent le coup contre la cote ?', 'Où placer mon malus pour faire mal aux autres ?'];
+const SUGG = ['Quels sont les 3 pronos les plus sûrs de la journée ?', 'Quel match doubler cette semaine ?', 'Quel match sent le coup contre la cote ?', 'Où placer mon piège pour faire mal aux autres ?'];
 
 export async function coachPage({ refresh }) {
   const st = await api('/coach/status');
   let pending = null;
   try { pending = JSON.parse(sessionStorage.getItem('cb_coach') || 'null'); sessionStorage.removeItem('cb_coach'); } catch { /* ignore */ }
   if (pending) ctx = { matchId: pending.matchId, matchday: pending.matchday };
-  if (!st.enabled) return h('div', top('Scout IA', { back: '#/scout' }), empty('🧠', 'Le scout IA n\'est pas encore activé', 'Il a besoin d\'une clé d\'API Claude configurée sur le serveur (voir le guide d\'installation). En attendant, toute l\'analyse chiffrée est dans la fiche de chaque match.', h('a.btn', { href: '#/pronos' }, 'Voir les matchs')));
+  if (!st.enabled) return h('div', top('Scout IA', { back: '#/scout' }), empty(null, 'Le scout IA n\'est pas encore activé', 'Il a besoin d\'une clé d\'API Claude configurée sur le serveur (voir le guide d\'installation). En attendant, toute l\'analyse chiffrée est dans la fiche de chaque match.', h('a.btn', { href: '#/pronos' }, 'Voir les matchs')));
   const chat = h('div.chat', { 'aria-live': 'polite' });
   const left = h('span.tiny.muted');
   const paintLeft = (used) => { left.textContent = `${Math.max(0, st.limit - used)} question${st.limit - used > 1 ? 's' : ''} restante${st.limit - used > 1 ? 's' : ''} aujourd'hui`; };

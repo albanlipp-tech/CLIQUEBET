@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cliquebet : assume ton prono</title>
+<title>Cliquebet : ça se joue entre nous</title>
 <meta name="description" content="Les pronos de Ligue 1 entre potes : scores secrets, duels, classement de ta clique. Gratuit, sans argent, sur invitation.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0B0C0E">
@@ -17,14 +17,13 @@
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 html { background: var(--bg); color-scheme: dark; }
 body { font: 17px/1.5 'Archivo', system-ui, sans-serif; color: var(--tx); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
-h1, h2 { font-weight: 900; font-stretch: 62%; text-transform: uppercase; letter-spacing: -.01em; word-spacing: .09em; text-wrap: balance; }
-h1 { font-size: clamp(50px, 20vw, 208px); line-height: .84; }
-h1 b { display: block; color: var(--or); font-weight: 900; }
-h2 { font-size: clamp(46px, 12.5vw, 84px); line-height: .9; }
+h1, h2 { text-wrap: balance; }
+h1 { font-weight: 800; font-stretch: 75%; font-size: clamp(54px, 19.5vw, 176px); line-height: .92; letter-spacing: -.035em; word-spacing: .06em; }
+h2 { font-weight: 700; font-size: clamp(30px, 8.4vw, 54px); line-height: 1.06; letter-spacing: -.03em; }
 p { max-width: 34em; text-wrap: pretty; }
 img, svg { display: block; }
 .w { width: min(1120px, 100% - 40px); margin-inline: auto; }
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 58px; padding: 0 30px; border-radius: 6px; background: var(--or); color: var(--bg); font-weight: 900; font-stretch: 62%; font-size: 23px; text-transform: uppercase; text-decoration: none; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 58px; padding: 0 30px; border-radius: 8px; background: var(--or); color: var(--bg); font-weight: 700; font-size: 17px; text-decoration: none; }
 .btn:active { transform: scale(.98); }
 .btn:focus-visible { outline: 3px solid var(--tx); outline-offset: 3px; }
 .hero { position: relative; min-height: min(100svh, 940px); display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top, 0px) + 24px) 0 40px; }
@@ -35,7 +34,7 @@ img, svg { display: block; }
 .hero p { margin: 18px 0 24px; font-size: 19px; line-height: 1.42; }
 .bloc { padding: 64px 0; display: grid; gap: 30px; }
 .bloc p { margin-top: 16px; color: #C9CACC; }
-.ecran { width: 100%; max-width: 420px; height: auto; border: 1px solid var(--line); border-radius: 14px; margin-inline: auto; }
+.ecran { width: 100%; max-width: 420px; height: auto; border-radius: 28px; margin-inline: auto; }
 .entrer { background: var(--s1); padding: 64px 0; }
 ol { list-style: none; padding: 0; margin: 34px 0 34px; display: grid; gap: 26px; counter-reset: n; }
 li { counter-increment: n; display: grid; grid-template-columns: 46px 1fr; }
@@ -56,36 +55,36 @@ footer { padding: 30px 0 calc(env(safe-area-inset-bottom, 0px) + 34px); color: v
 <header class="hero">
   <div class="w"><!--LOGO--></div>
   <div class="w bas">
-    <h1>Assume <b>ton prono</b></h1>
-    <p>Les pronos de Ligue 1 entre potes. Gratuit, sans argent, avec beaucoup de mauvaise foi.</p>
+    <h1>Ça se joue<br>entre nous.</h1>
+    <p>Neuf matchs de Ligue 1, neuf scores à poser, et ta clique pour seul public. Gratuit, sans argent.</p>
     <a class="btn" href="<!--ENTRER-->">Entrer dans l'app</a>
   </div>
 </header>
 <main>
   <section class="w bloc">
     <div>
-      <h2>Tes scores, avant le coup d'envoi</h2>
-      <p>Tu pronostiques chaque match de la journée. Personne ne voit tes scores avant le coup d'envoi, ensuite toute la clique voit tout. Un pote trop sûr de lui ? Défie-le en duel ou parie une bière sur le match.</p>
+      <h2>Tes scores, avant le coup d'envoi.</h2>
+      <p>Tu écris un score par match, avec la probabilité qu'il tombe sous les yeux. Personne ne voit tes scores avant le coup d'envoi, ensuite toute la clique voit tout. Un pote trop sûr de lui ? Parie une bière sur le match.</p>
     </div>
-    <img class="ecran" src="/bienvenue/pronos.webp" width="585" height="1000" loading="lazy" alt="Écran des pronos : un duel contre Tom, une bière en jeu et le match Brest - Marseille à pronostiquer">
+    <img class="ecran" src="/bienvenue/pronos.webp?v=3" width="780" height="1500" loading="lazy" alt="Écran des pronos : neuf matchs, deux cases par match et les scores les plus probables de Marseille - Lille">
   </section>
   <section class="w bloc inv">
     <div>
-      <h2>Pas de match nul entre nous</h2>
-      <p>Chaque prono rapporte des points et fait bouger le classement de ta clique. Tu peux doubler un match, poser un malus sur un rival ou espionner ses pronos.</p>
+      <h2>Un classement, et des comptes à régler.</h2>
+      <p>Chaque prono rapporte des points et fait bouger le classement de ta clique. Tu peux doubler un match, en piéger un autre ou espionner les scores d'un rival.</p>
     </div>
-    <img class="ecran" src="/bienvenue/classement.webp" width="585" height="1016" loading="lazy" alt="Écran du classement d'une clique de six joueurs, Inès en tête avec 171 points">
+    <img class="ecran" src="/bienvenue/classement.webp?v=3" width="780" height="1500" loading="lazy" alt="Écran du classement d'une clique de six joueurs, Inès en tête avec 171 points">
   </section>
   <section class="w bloc">
     <div>
-      <h2>Le lendemain, ça chambre</h2>
-      <p>Le bilan de la journée part en story et la Gazette raconte qui a brillé et qui a coulé. Avant la suivante, le Coach te donne son avis, stats et cotes à l'appui.</p>
+      <h2>Le lendemain, ça chambre.</h2>
+      <p>Le bilan de la journée part en story et la Gazette raconte qui a brillé et qui a coulé. Avant la suivante, le Scout te donne son avis, stats et cotes à l'appui.</p>
     </div>
-    <img class="ecran" src="/bienvenue/bilan.webp" width="720" height="1060" loading="lazy" alt="Bilan de la journée 14 : Max premier avec 15 points, devant Karim et Tom">
+    <img class="ecran" src="/bienvenue/bilan.webp?v=3" width="780" height="1500" loading="lazy" alt="Bilan de la journée 14 : Max premier avec 15 points, devant Karim et Tom">
   </section>
   <section class="entrer">
     <div class="w">
-      <h2>Trois étapes pour entrer</h2>
+      <h2>Trois étapes pour entrer.</h2>
       <ol>
         <li><div><b>Ton e-mail</b><span>Saisis l'adresse que tu as donnée à celui qui t'invite, puis touche « Send login code ».</span></div></li>
         <li><div><b>Ton code</b><span>Il arrive par e-mail. Regarde aussi dans les spams.</span></div></li>

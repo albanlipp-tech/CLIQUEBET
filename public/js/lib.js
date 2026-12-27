@@ -20,7 +20,17 @@ export async function api(path, { method = 'GET', body, keepalive = false } = {}
     if (res.status === 401 && S.me) { S.me = null; location.reload(); }
     throw new ApiError(res.status, (data && data.error) || 'Une erreur est survenue. Réessaie.');
   }
+  learn(data);
   return data;
+}
+// Les pseudos croisés dans les réponses du serveur : ils donnent les initiales des avatars
+const names = new Map();
+function learn(x) {
+  if (Array.isArray(x)) { for (const y of x) if (y && typeof y === 'object') learn(y); return; }
+  if (!x || typeof x !== 'object') return;
+  const id = typeof x.userId === 'number' ? x.userId : x.id, name = x.username || x.name;
+  if (typeof id === 'number' && typeof name === 'string' && 'emoji' in x) names.set(id, name);
+  for (const y of Object.values(x)) if (y && typeof y === 'object') learn(y);
 }
 
 // --- DOM -------------------------------------------------------------------
@@ -46,16 +56,19 @@ export function h(sel, props, ...kids) {
 export const $ = (sel, root = document) => root.querySelector(sel);
 
 const ICONS = {
-  pronos: '<path d="M4 6h10M4 12h10M4 18h6"/><path d="m16 17 2 2 4-5"/>',
+  pronos: '<path d="M4 6h16M4 12h9M4 18h7M15 17l2 2 4-5"/>',
+  rank: '<path d="M5 20v-7M12 20V5M19 20v-10"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 20h8M10 17h4"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
   spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>',
   board: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9.5" r="1.8"/><path d="m14.5 13 3 3m0-3-3 3M10 11.5c1.5 1.8 2.6 2.4 4 2.8"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2Z"/><path d="M10 21h4"/>',
-  back: '<path d="m15 5-7 7 7 7"/>',
-  next: '<path d="m9 5 7 7-7 7"/>',
-  down: '<path d="m5 9 7 7 7-7"/>',
+  back: '<path d="m15 6-6 6 6 6"/>',
+  next: '<path d="m9 6 6 6-6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   share: '<path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -72,11 +85,15 @@ const ICONS = {
   send: '<path d="M4 12 20 4l-5 16-3-7-8-1Z"/>',
   swap: '<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+  ball: '<circle cx="12" cy="12" r="9"/><path d="m12 8 4 3-1.5 4.5h-5L8 11z"/>',
   bolt: '<path d="M13 2 5 14h6l-1 8 8-12h-6l1-8Z"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
 };
 export const icon = (name, size = 20) => h('span.ico', { 'aria-hidden': 'true', html: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>` });
 export const logo = (size = 28) => h('span.logo', { 'aria-hidden': 'true', html: crestSvg(size) });
+
+// Petits signes du jeu : but, cartons, changement
+export const glyph = (k, size = 14) => (k === 'yellow' || k === 'red' ? h('i.gl.' + k, { role: 'img', 'aria-label': k === 'red' ? 'Carton rouge' : 'Carton jaune' }) : icon({ goal: 'ball', pen: 'ball', og: 'ball', penmiss: 'x', sub: 'swap', var: 'tv' }[k] || 'next', size));
 
 // --- Formats ---------------------------------------------------------------
 const fmt = (opt) => new Intl.DateTimeFormat('fr-FR', opt);
@@ -86,7 +103,7 @@ const F = {
   short: fmt({ weekday: 'short', day: 'numeric', month: 'short' }),
   dm: fmt({ day: 'numeric', month: 'short' }),
 };
-export const hhmm = (iso) => F.time.format(new Date(iso)).replace(':', 'h');
+export const hhmm = (iso) => F.time.format(new Date(iso));
 export const dayLabel = (iso) => { const s = F.day.format(new Date(iso)); return s[0].toUpperCase() + s.slice(1); };
 export const shortDate = (iso) => F.short.format(new Date(iso)).replace(/\./g, '');
 // « il y a 3 h », « hier », puis la date
@@ -110,6 +127,8 @@ export function countdown(iso) {
   if (m >= 1) return `${m} min`;
   return 'moins d\'1 min';
 }
+// Retire les emojis d'un texte écrit par le serveur (fil, notifications) : l'app n'en affiche pas
+export const plain = (t) => String(t == null ? '' : t).replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D\u20E3]+/gu, '').replace(/[ \t]{2,}/g, ' ').replace(/ +([,.])/g, '$1').trim();
 export const KIND = {
   upset: { label: 'Contre la cote', cls: 'k-upset' }, exact: { label: 'Score exact', cls: 'k-exact' },
   diff: { label: 'Bon écart', cls: 'k-diff' }, result: { label: 'Bon résultat', cls: 'k-result' }, miss: { label: 'Raté', cls: 'k-miss' },
@@ -118,12 +137,11 @@ export const RES = { W: ['V', 'r-w', 'Victoire'], D: ['N', 'r-d', 'Nul'], L: ['D
 
 // --- Équipes ---------------------------------------------------------------
 export const team = (id) => S.teams.get(id) || { id, name: '?', abbr: '?', color: '#444' };
-const lum = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
 // Mode supporter : la culture du club de cœur (surnoms, cri, couleurs) et le nom des grandes affiches
 export const fanPack = (teamId = S.me && S.me.favTeam) => (teamId && S.state && S.state.fanPacks ? S.state.fanPacks[teamId] || null : null);
 // Le parler du club : la formule locale quand le mode supporter est actif, sinon la phrase standard
 export const say = (key, fallback) => { const p = fanOn() ? fanPack() : null; return (p && p.p && p.p[key]) || fallback; };
-export const fanOn = () => { try { return localStorage.getItem('cb_fan') !== 'off'; } catch { return true; } };
+export const fanOn = () => { try { return localStorage.getItem('cb_fan') === 'on'; } catch { return false; } };
 export const derbyName = (m) => (S.state.derbyNames || {})[`${m.homeId}-${m.awayId}`] || null;
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const hexOf = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
@@ -144,7 +162,7 @@ export function weatherChip(w, { full = false } = {}) {
   const t = `${Math.round(w.temp)}°`;
   const more = [w.rainProb != null && w.rainProb >= 20 ? `pluie ${w.rainProb} %` : w.rain ? `pluie ${String(w.rain).replace('.', ',')} mm/h` : null, w.wind != null && w.wind >= 15 ? `vent ${Math.round(w.wind)} km/h` : null].filter(Boolean);
   const title = `Météo prévue au coup d'envoi : ${w.label.toLowerCase()}, ${t}${more.length ? `, ${more.join(', ')}` : ''}`;
-  return h('span.wx' + (w.alert ? '.alert' : ''), { title, 'aria-label': title }, h('span', { 'aria-hidden': 'true' }, w.icon), full ? [w.label, ' · ', t, more.length ? ` · ${more.join(' · ')}` : null].filter(Boolean) : t);
+  return h('span.wx' + (w.alert ? '.alert' : ''), { title, 'aria-label': title }, full ? [w.label, ' · ', t, more.length ? ` · ${more.join(' · ')}` : null].filter(Boolean) : t);
 }
 
 // Diffuseur : le logo officiel de la chaîne quand elle est connue, sinon son nom. `compact` : version courte pour les cartes.
@@ -167,29 +185,29 @@ export function applyFan() {
   const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = p ? mixNight(p.c1) : '#0B0C0E';
 }
 
-// Pastille de couleur avec l'abréviation du club (utilisée quand l'écusson n'est pas disponible)
-function colorBadge(t, size) {
-  const bg = /^#[0-9a-f]{6}$/i.test(t.color || '') ? t.color : '#4A4E55';
-  const l = lum(bg);
-  return h('span.badge', { title: t.name, style: { width: size + 'px', height: size + 'px', background: bg, color: l > 0.6 ? '#0B0C0E' : '#fff', fontSize: Math.round(size * (t.abbr.length > 4 ? 0.24 : t.abbr.length > 3 ? 0.28 : 0.34)) + 'px', boxShadow: l < 0.16 ? 'inset 0 0 0 1.5px #6A6E75' : 'none' } }, t.abbr);
-}
-// Écusson officiel du club ; si l'image manque ou ne charge pas, on retombe sur la pastille
+// Pastille du club : deux demi-disques à ses couleurs, jamais son logo officiel
+const DISC = { OM: ['#FFFFFF', '#2FAEE0'], PSG: ['#0B2A7A', '#D8172B'], OL: ['#FFFFFF', '#1D3FC4'], RCL: ['#FFC72C', '#D8172B'], LOSC: ['#C2051B', '#1B2A5C'], ASM: ['#E2231A', '#FFFFFF'], OGCN: ['#D8172B', '#1A1A1A'], SRFC: ['#E2231A', '#1A1A1A'], SB29: ['#E2231A', '#F1F0EC'], FCL: ['#F46100', '#1A1A1A'], RCSA: ['#1F6FD6', '#FFFFFF'], TFC: ['#5B2A86', '#FFFFFF'], AJA: ['#FFFFFF', '#1F5FC4'], SCO: ['#1A1A1A', '#FFFFFF'], HAC: ['#8CC4E6', '#14265E'], PFC: ['#14265E', '#8CC4E6'], ESTAC: ['#1D3FC4', '#FFFFFF'], LMFC: ['#D62B11', '#FFC72C'] };
 export function badge(id, size = 36) {
-  const t = team(id);
-  if (!t.logo) return colorBadge(t, size);
-  const el = h('span.badge.crest', { title: t.name, style: { width: size + 'px', height: size + 'px' } });
-  el.append(h('img', { src: t.logo, alt: '', width: size, height: size, decoding: 'async', onerror: () => el.replaceWith(colorBadge(t, size)) }));
-  return el;
+  const t = team(id), p = (S.state && S.state.fanPacks && S.state.fanPacks[id]) || {};
+  const [a, b] = DISC[t.abbr] || [p.c1 || t.color || '#4A4E55', p.c2 || '#F1F0EC'];
+  const s_ = Math.round(size * (size > 30 ? 0.86 : 0.8));
+  return h('span.badge', { title: t.name, style: { width: s_ + 'px', height: s_ + 'px', background: `linear-gradient(90deg, ${a} 50%, ${b} 50%)` } });
 }
 export const formDots = (letters) => h('span.form', { 'aria-label': 'Forme : ' + letters.map((r) => RES[r][2]).join(', ') }, letters.map((r) => h('i.' + RES[r][1], RES[r][0])));
-// Avatar : la photo du joueur si on a le droit de la voir (membres de ses cliques), sinon son emoji
-export const avatar = (emoji, size = 32, userId = null) => {
-  const src = userId != null && S.state && S.state.photos ? S.state.photos[userId] : null;
-  const box = { width: size + 'px', height: size + 'px', fontSize: Math.round(size * 0.56) + 'px' };
-  if (!src) return h('span.avatar', { style: box }, emoji || '⚽');
+// Avatar : la photo du joueur si on a le droit de la voir (membres de ses cliques), sinon ses initiales
+const TINTS = ['#3A3E45', '#5B3B6B', '#23566B', '#6B4A1F', '#2F5A3C', '#6B2B33', '#2C4A7A', '#5A5324'];
+const initials = (n) => { const w = String(n || '').trim().split(/[\s_.-]+/).filter(Boolean); return (w.length > 1 ? [...w[0]][0] + [...w[1]][0] : [...(w[0] || '?')].slice(0, 2).join('')).toUpperCase(); };
+export const avatar = (_emoji, size = 32, userId = null) => {
+  const box = { width: size + 'px', height: size + 'px', fontSize: Math.round(size * 0.37) + 'px' };
+  if (userId == null) return h('span.avatar.bot', { style: box, 'aria-hidden': 'true' }, icon('spark', Math.round(size * 0.56))); // Le Coach
+  const name = S.me && S.me.id === userId ? S.me.username : names.get(userId);
+  const ini = () => initials(name);
+  const src = S.state && S.state.photos ? S.state.photos[userId] : null;
+  const el = h('span.avatar' + (src ? '.photo' : ''), { style: { ...box, background: TINTS[userId % TINTS.length] }, 'aria-hidden': 'true' });
+  if (!src) { el.textContent = ini(); return el; }
   const img = h('img', { src, alt: '', width: size, height: size, loading: 'lazy', decoding: 'async' });
-  const el = h('span.avatar.photo', { style: box }, img);
-  img.onerror = () => { el.classList.remove('photo'); el.textContent = emoji || '⚽'; };
+  img.onerror = () => { el.classList.remove('photo'); el.textContent = ini(); };
+  el.append(img);
   return el;
 };
 
@@ -223,7 +241,7 @@ export function confirmSheet(title, text, label, action, danger = false) {
     h('button.btn.grow' + (danger ? '.danger' : ''), { onclick: async (e) => { e.target.disabled = true; try { await action(); close(); } catch (err) { fail(err); e.target.disabled = false; } } }, label))]);
 }
 export const field = (label, input, hint) => h('label.field', h('span', label), input, hint ? h('small', hint) : null);
-export const empty = (emoji, title, text, action) => h('div.empty', h('div.empty-ico', emoji), h('h3', title), text ? h('p', text) : null, action || null);
+export const empty = (_emoji, title, text, action) => h('div.empty', h('h2', title), text ? h('p', text) : null, action || null);
 export const skeleton = (n = 4) => h('div.skel', Array.from({ length: n }, () => h('div.skel-row')));
 export const seg = (items, value, onpick) => h('div.seg', { role: 'tablist' }, items.map(([v, label]) => h('button' + (v === value ? '.on' : ''), { role: 'tab', 'aria-selected': String(v === value), onclick: () => onpick(v) }, label)));
 export const tile = (value, label, cls = '') => h('div.tile' + (cls ? '.' + cls : ''), h('b', value), h('span', label));
