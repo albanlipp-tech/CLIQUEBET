@@ -19,7 +19,7 @@ const ROUTES = {
   scout: [scoutPage, 'scout'], coach: [coachPage, 'scout'], // #/scout = le hub Ligue 1, #/coach = le scout IA (la discussion)
   moi: [mePage, 'moi'], clique: [leaguePage, 'clique'], saison: [seasonPage, 'moi'], regles: [rulesPage, 'moi'], notifs: [notifsPage, 'moi'], admin: [adminPage, 'moi'], medailles: [awardsPage, 'moi'],
 };
-const TABS = [['pronos', 'Pronos', 'pronos'], ['classement', 'Classement', 'rank'], ['clique', 'Clique', 'users'], ['scout', 'Scout', 'search']]; // le profil est derrière l'avatar, en haut à droite
+const TABS = [['pronos', 'Pronos', 'pronos'], ['classement', 'Classement', 'rank'], ['scout', 'Scout', 'search'], ['clique', 'Clique', 'users']]; // le profil est derrière l'avatar, en haut à droite
 
 export function setLeague(id) {
   S.league = id;
