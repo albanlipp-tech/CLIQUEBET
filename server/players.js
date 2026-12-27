@@ -896,7 +896,11 @@ function mount(router, admin, h) {
   admin.get('/l1/overview', h(() => overview()));
   admin.put('/l1/players/:id/value', h((req) => { const b = req.body || {}; return setValue(int(req.params.id), b.value === '' ? null : b.value, { date: b.date || today(), source: String(b.source || MANUAL).slice(0, 40), url: /^https:\/\//.test(b.url || '') ? String(b.url).slice(0, 200) : null }); }));
   const said = (fn) => { try { return fn(); } catch (e) { if (e.status === 400 || e.status === 404) fail(e.status, e.message); throw e; } };
-  admin.put('/l1/players/:id/photo', h((req) => said(() => photos.saveManual(int(req.params.id), (req.body || {}).photo, (req.body || {}).small))));
+  admin.put('/l1/players/:id/photo', h((req) => said(() => photos.saveManual(int(req.params.id), (req.body || {}).photo, (req.body || {}).small, (req.body || {}).from))));
+  const soon = async (fn) => { try { return await fn(); } catch (e) { if ([400, 404, 503].includes(e.status)) fail(e.status, e.message); throw e; } };
+  admin.get('/l1/photos', h(() => photos.coverage()));
+  admin.get('/l1/players/:id/photo/candidates', h((req) => soon(() => photos.candidates(int(req.params.id)))));
+  admin.get('/l1/photo-relay', h(async (req, res) => { const x = await soon(() => photos.relay(req.query.file, req.query.large === '1')); res.set({ 'Content-Type': x.type, 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'", 'Cache-Control': 'private, max-age=3600' }).send(x.buf); }));
   admin.delete('/l1/players/:id/photo', h((req) => photos.remove(int(req.params.id))));
   admin.post('/l1/players/:id/photo/search', h(async (req) => { const p = get('SELECT team_id FROM players WHERE id = ?', int(req.params.id)); if (!p) fail(404, 'Joueur introuvable.'); photos.unblock(int(req.params.id)); const r = p.team_id ? await photos.refreshTeam(p.team_id) : { found: 0 }; return { found: r.found, photo: photos.map().get(int(req.params.id)) || null }; }));
   admin.put('/l1/players/:id/status', h((req) => setStatus(int(req.params.id), req.body || {})));
@@ -904,7 +908,7 @@ function mount(router, admin, h) {
   admin.post('/l1/refresh', h(async (req) => {
     const what = String((req.body || {}).what || 'rosters');
     if (what === 'backfill') return backfill({ limit: 20, delayMs: 300 });
-    if (what === 'photos') return photos.refreshAll({ max: 20 });
+    if (what === 'photos') { photos.refreshAll({ max: 20 }).then((r) => { photos.count(); console.log(`[photos] recherche terminée : ${r.found} photo(s) sur ${r.checked} joueur(s)`); }).catch((e) => console.warn('[photos]', e.message)); return { started: true }; } // plusieurs minutes : on n'attend pas la fin
     if (what !== 'rosters') fail(400, 'Action inconnue.');
     const out = { clubs: 0, players: 0, errors: 0 };
     for (const t of activeTeams()) {

@@ -221,7 +221,7 @@ async function playerSheet(id, refresh) {
 function photoCredit(ph) {
   const ext = (href, label) => h('a.jr-a', { href, target: '_blank', rel: 'noopener noreferrer' }, label);
   if (ph.source !== 'Wikimedia Commons') return h('div.tiny.muted.mt-s', `Photo : ${ph.source === 'ESPN' ? 'ESPN' : 'choisie par l\'administrateur de l\'app'}`);
-  return h('div.tiny.muted.mt-s', 'Photo : ', ph.author || 'auteur inconnu', ' · ', ph.licenseUrl ? ext(ph.licenseUrl, ph.license) : ph.license, ' · ', ph.page ? ext(ph.page, 'Wikimedia Commons') : 'Wikimedia Commons');
+  return h('div.tiny.muted.mt-s', 'Photo : ', ph.author || 'auteur inconnu', ' · ', ph.licenseUrl ? ext(ph.licenseUrl, ph.license) : ph.license, ' · ', ph.page ? ext(ph.page, 'Wikimedia Commons') : 'Wikimedia Commons', ph.year ? ` · ${ph.year}` : '');
 }
 // Réduit l'image dans le navigateur (aucune métadonnée ne part) : une grande pour la fiche, une petite pour les listes
 async function shrink(file, max) {
@@ -230,6 +230,45 @@ async function shrink(file, max) {
   c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', 0.84);
+}
+// Choisir une photo libre : la grille, puis on touche le visage pour cadrer
+const relay = (file, large) => `/api/admin/l1/photo-relay?file=${encodeURIComponent(file)}${large ? '&large=1' : ''}`;
+function pickSheet(p, refresh) {
+  sheet(`Photos libres de ${p.name}`, (close) => {
+    const box = h('div', h('p.small.muted', 'Recherche dans Wikimedia Commons…'));
+    const grid = (items) => box.replaceChildren(items.length ? h('p.small.muted', 'Les plus récentes d\'abord. Vérifie que c\'est bien lui avant de choisir.') : h('p.muted', 'Aucune photo libre de ce joueur pour l\'instant.'),
+      h('div.pick-grid', items.map((x) => h('button', { type: 'button', onclick: () => crop(x, items), 'aria-label': `Photo de ${x.year || 'date inconnue'}, ${x.author}` }, h('img', { src: relay(x.file), alt: '', loading: 'lazy', decoding: 'async' }), h('span', x.year || 'Sans date')))));
+    const crop = (x, items) => {
+      const img = h('img', { src: relay(x.file, true), alt: `Photo de ${p.name}`, draggable: false }), frame = h('i.crop-frame', { hidden: true });
+      const view = h('div.crop', img, frame), zoom = h('input', { type: 'range', min: 8, max: 100, value: 34, 'aria-label': 'Taille du cadre' });
+      const save = h('button.btn.block.mt', { type: 'button', disabled: true }, 'Utiliser cette photo');
+      let cx = 0.5, cy = 0.35, set = false;
+      // Cadre au format portrait 4:5, en pixels de l'image d'origine
+      const rect = () => { const W = img.naturalWidth, H = img.naturalHeight, hh = Math.min(H, W * 1.25) * (zoom.value / 100), ww = hh * 0.8; return { x: Math.max(0, Math.min(W - ww, cx * W - ww / 2)), y: Math.max(0, Math.min(H - hh, cy * H - hh / 2)), w: ww, h: hh }; };
+      const paint = () => { if (!img.naturalWidth) return; const r = rect(), W = img.naturalWidth, H = img.naturalHeight; Object.assign(frame.style, { left: `${(r.x / W) * 100}%`, top: `${(r.y / H) * 100}%`, width: `${(r.w / W) * 100}%`, height: `${(r.h / H) * 100}%` }); frame.hidden = !set; save.disabled = !set; };
+      const aim = (e) => { const b = img.getBoundingClientRect(); cx = (e.clientX - b.left) / b.width; cy = (e.clientY - b.top) / b.height; set = true; paint(); };
+      let down = false;
+      view.addEventListener('pointerdown', (e) => { down = true; try { view.setPointerCapture(e.pointerId); } catch { /* pointeur relâché */ } aim(e); });
+      view.addEventListener('pointermove', (e) => { if (down) aim(e); }); for (const k of ['pointerup', 'pointercancel']) view.addEventListener(k, () => { down = false; });
+      zoom.addEventListener('input', paint); img.addEventListener('load', paint); img.addEventListener('error', () => toast('Image indisponible pour le moment.'));
+      save.onclick = async () => {
+        save.disabled = true;
+        const r = rect(), out = (hh, q) => { const c = document.createElement('canvas'); c.height = hh; c.width = Math.round(hh * 0.8); c.getContext('2d').drawImage(img, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); };
+        try { await api(`/admin/l1/players/${p.id}/photo`, { method: 'PUT', body: { photo: out(480, 0.84), small: out(160, 0.82), from: x.file } }); close(); toast('Photo enregistrée', 'ok'); refresh(); } catch (e) { fail(e); save.disabled = false; }
+      };
+      box.replaceChildren(h('p.small.muted', 'Touche son visage, puis règle la taille du cadre.'), view, h('label.crop-zoom', h('span.small', 'Taille du cadre'), zoom), save, h('button.btn.block.bare', { type: 'button', onclick: () => grid(items) }, 'Voir les autres photos'), h('p.tiny.muted', `${x.author}, ${x.license}`));
+    };
+    api(`/admin/l1/players/${p.id}/photo/candidates`).then((r) => grid(r.items)).catch((e) => box.replaceChildren(h('p.muted', e.message)));
+    return [box];
+  });
+}
+// Couverture des photos : qui n'en a pas, ou seulement une ancienne
+async function coveragePage(refresh) {
+  const d = await api('/admin/l1/photos');
+  return h('div', top('Photos des joueurs', { back: true }),
+    h('div.trio', h('div', h('b', `${d.with}/${d.total}`), h('span', 'avec photo')), h('div', h('b', d.fresh), h('span', `depuis ${d.year}`)), h('div', h('b', d.total - d.with), h('span', 'sans photo'))),
+    h('p.small.muted', 'Les joueurs les plus utilisés d\'abord. Touche un nom pour choisir parmi ses photos libres.'),
+    h('div.list.plain.mt', d.items.slice(0, 200).map((p) => h('button.li', { type: 'button', onclick: () => pickSheet(p, refresh) }, face(p, 40), h('div.grow', h('b', p.name), h('div.small.muted', `${tname(p.teamId)}, ${p.ph ? (p.year ? `photo de ${p.year}` : 'photo sans date') : 'sans photo'}`)), h('span.small.muted', 'Choisir')))));
 }
 function photoSheet(p, refresh) {
   sheet(`Photo de ${p.name}`, (close) => {
@@ -246,13 +285,14 @@ function photoSheet(p, refresh) {
     return [
       h('p.small.muted', 'N\'envoie qu\'une photo que tu as le droit d\'utiliser : la tienne, une photo sous licence libre ou fournie par le club. Les photos d\'agences et de sites officiels sont protégées.'),
       file,
-      h('button.btn.block.mt', { onclick: () => file.click() }, p.photo ? 'Choisir une autre photo' : 'Choisir une photo'),
+      h('button.btn.block.mt', { onclick: () => { close(); pickSheet(p, refresh); } }, 'Choisir parmi les photos libres'),
+      h('button.btn.block.ghost.mt-s', { onclick: () => file.click() }, 'Envoyer ma photo'),
       p.photo ? h('button.btn.block.line.mt-s', { onclick: async () => { try { await api(`/admin/l1/players/${p.id}/photo`, { method: 'DELETE' }); done('Photo retirée'); } catch (e) { fail(e); } } }, 'Retirer la photo') : null,
       h('button.btn.block.ghost.mt-s', { onclick: async (e) => {
         e.target.disabled = true;
         try { const r = await api(`/admin/l1/players/${p.id}/photo/search`, { method: 'POST' }); if (r.photo) done('Photo libre trouvée'); else toast('Aucune photo libre trouvée pour ce joueur.'); } catch (err) { fail(err); }
         e.target.disabled = false;
-      } }, 'Chercher une photo libre'),
+      } }, 'Relancer la recherche automatique'),
     ];
   });
 }
@@ -294,12 +334,12 @@ function editSheet(d, refresh) {
 async function adminSheet() {
   let o = null;
   try { o = await api('/admin/l1/overview'); } catch (e) { return fail(e); }
-  sheet('Joueurs — administration', (close) => {
+  sheet('Administration des joueurs', (close) => {
     const ta = h('textarea.input', { rows: 6, placeholder: 'nom;club;valeur\nAmine Gouiri;Marseille;30 M\nRobin Risser;Lens;8000000' });
     const out = h('p.small.muted');
     const act = (label, what) => h('button.btn.sm.line.grow', { onclick: async (e) => {
       e.target.disabled = true;
-      try { const r = await api('/admin/l1/refresh', { method: 'POST', body: { what } }); toast(what === 'rosters' ? `${r.players} joueurs dans ${r.clubs} effectifs` : what === 'photos' ? `${r.found} photo${r.found > 1 ? 's' : ''} trouvée${r.found > 1 ? 's' : ''} (${r.checked} joueurs cherchés)` : `${r.matches} matchs rattrapés, ${r.left} restants`); } catch (err) { fail(err); }
+      try { const r = await api('/admin/l1/refresh', { method: 'POST', body: { what } }); toast(r.started ? 'Recherche lancée, compte une vingtaine de minutes. Tu peux fermer l\'app.' : what === 'rosters' ? `${r.players} joueurs dans ${r.clubs} effectifs` : `${r.matches} matchs rattrapés, ${r.left} restants`); } catch (err) { fail(err); }
       e.target.disabled = false;
     } }, label);
     return [
@@ -307,7 +347,7 @@ async function adminSheet() {
       h('p.tiny.muted.mt-s', `${o.matches} matchs avec feuille · ${o.pending} en retard · ${o.statuses} statuts · fournisseur de valeurs : ${o.provider || 'désactivé (saisie et import manuels)'}`),
       h('div.row.gap.mt', act('Recharger les effectifs', 'rosters'), act('Rattraper les matchs', 'backfill')),
       h('p.tiny.muted.mt', o.photosOn ? `${o.photos} joueur${o.photos > 1 ? 's' : ''} avec photo (Wikimedia Commons, licences libres). La recherche avance toute seule, un club à la fois.` : 'Photos de joueurs désactivées (PLAYER_PHOTOS=off).'),
-      o.photosOn ? h('div.row.gap.mt-s', act('Chercher les photos manquantes', 'photos')) : null,
+      o.photosOn ? h('div.row.gap.mt-s', act('Chercher les photos', 'photos'), h('a.btn.sm.grow', { href: '#/joueurs/photos', onclick: close }, 'Voir et choisir')) : null,
       h('div.mt', field('Importer des valeurs marchandes', ta, 'Une ligne par joueur : nom;club;valeur. Un nom ambigu ou inconnu est laissé de côté, jamais deviné.')),
       out,
       h('button.btn.block', { onclick: async () => {
@@ -323,6 +363,7 @@ async function adminSheet() {
 
 export async function playersPage({ args, refresh }) {
   if (args[0] === 'credits') return creditsPage();
+  if (args[0] === 'photos' && S.me.isAdmin) return coveragePage(refresh);
   return args[0] && Number(args[0]) ? playerSheet(Number(args[0]), refresh) : directory();
 }
 

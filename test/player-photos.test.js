@@ -102,7 +102,7 @@ test('photos : un nom ne suffit pas, une date non plus — il faut les deux, san
 
   const cands = photos.parseCandidates(SPARQL);
   assert.equal(cands.length, 7);
-  assert.deepEqual(cands[1], { qid: 'Q2', dob: '1994-08-03', names: ['emerson palmieri', 'emerson', 'emerson dos santos'], file: 'Emerson 2019.jpg' });
+  assert.deepEqual(cands[1], { qid: 'Q2', dob: '1994-08-03', names: ['emerson palmieri', 'emerson', 'emerson dos santos'], file: 'Emerson 2019.jpg', cat: null });
   const team = [{ id: 1, name: 'Jeffrey de Lange', born: '1998-04-01' }, { id: 2, name: 'Ulisses Garcia', born: '1996-01-11' }, { id: 3, name: 'Amine Harit', born: '1997-06-18' },
     { id: 4, name: 'Emerson', born: '1994-08-03' }, { id: 5, name: 'Jeffrey de Lange', born: null }, { id: 6, name: 'Jeffrey de Lange', born: '1998-04-02' }];
   const m = photos.matchPlayers(team, cands);
@@ -219,4 +219,44 @@ test('photos : le portrait du flux est noté, jamais une adresse inattendue', ()
     { id: '3', displayName: 'Sans Portrait' },
   ] });
   assert.deepEqual(list.map((p) => p.photo), ['https://a.espncdn.com/i/headshots/soccer/players/full/217381.png', null, null]);
+});
+
+test('photos : la plus récente gagne, à condition que le titre désigne ce joueur et lui seul', () => {
+  const names = ['mason greenwood', 'greenwood'];
+  for (const ok of ['Mason Greenwood 2026 (cropped).jpg', '2026 Mason Greenwood.png', 'Mason Greenwood en février 2026.jpg']) assert.equal(photos.titleIs(ok, names), true, ok);
+  for (const no of ['Paris Saint-Germain - Olympique de Marseille, 8 février 2026 (41).jpg', 'Greenwood 2026.jpg', 'Mason Greenwood and Amine Gouiri 2026.jpg', 'Mason Greenwood vs Lens 2026.jpg', 'Mason Greenwood signing shirts for young supporters outside stadium.jpg']) assert.equal(photos.titleIs(no, names), false, no);
+  const f = (file, year, w = 800, h = 1000) => [file, { file, year, w, h }];
+  const c = { file: 'Vieux portrait.jpg', names };
+  const old = f('Vieux portrait.jpg', 2021), fresh = f('Mason Greenwood 2026.jpg', 2026), match = f('PSG - OM, 8 février 2026 (41).jpg', 2026);
+  assert.equal(photos.bestFile(c, new Map([old, match])).year, 2021, 'une vue de match n\'est jamais posée toute seule');
+  assert.equal(photos.bestFile(c, new Map([old, match, fresh])).file, 'Mason Greenwood 2026.jpg');
+  assert.equal(photos.bestFile({ file: null, names }, new Map([match])), null);
+  assert.equal(photos.bestFile(c, new Map([old, f('Mason Greenwood 2026.jpg', 2026, 2000, 900)])).year, 2021, 'trop large pour un portrait');
+});
+
+test('photos : l\'administrateur choisit une photo libre et la recadre, l\'auteur suit', async () => {
+  const dl = pid('Jeffrey de Lange'), dataUrl = 'data:image/jpeg;base64,' + AVATAR.toString('base64');
+  assert.equal((await B('GET', `/admin/l1/players/${dl}/photo/candidates`)).status, 403);
+  const list = await A('GET', `/admin/l1/players/${dl}/photo/candidates`);
+  assert.equal(list.status, 200);
+  const x = list.body.items.find((i) => i.file === 'De Lange 2023.jpg');
+  assert.deepEqual(x, { file: 'De Lange 2023.jpg', year: 2023, author: 'Carlo Bruil Fotografie', license: 'CC BY 2.0' });
+  assert.equal((await A('GET', '/admin/l1/photo-relay?file=https%3A%2F%2Fexemple.test%2Fa.jpg')).status, 404, 'le relais ne sert que les photos proposées');
+  assert.equal((await A('PUT', `/admin/l1/players/${dl}/photo`, { photo: dataUrl, small: dataUrl, from: 'Inconnue.jpg' })).status, 400);
+  const up = await A('PUT', `/admin/l1/players/${dl}/photo`, { photo: dataUrl, small: dataUrl, from: x.file });
+  assert.deepEqual([up.body.photo.source, up.body.photo.author, up.body.photo.year], ['Wikimedia Commons', 'Carlo Bruil Fotografie', 2023]);
+  run('UPDATE player_photos SET checked_at = NULL, algo = 1');
+  const before = photos.map().get(dl).url;
+  await photos.refreshTeam(OM);
+  assert.equal(photos.map().get(dl).url, before, 'un choix fait à la main n\'est jamais remplacé');
+  const cov = (await A('GET', '/admin/l1/photos')).body;
+  assert.ok(cov.total >= 14 && cov.with >= 1 && cov.items.some((p) => !p.ph));
+});
+
+test('photos : un joueur sans photo, déjà cherché par l\'ancienne version, est repris sans attendre un mois', async () => {
+  const id = pid('Amine Gouiri');
+  run('DELETE FROM player_photos WHERE player_id = ?', id);
+  run('INSERT INTO player_photos(player_id, checked_at) VALUES(?, ?)', id, new Date().toISOString());
+  assert.ok((await photos.refreshTeam(OM)).checked >= 1);
+  assert.equal((await photos.refreshTeam(OM)).checked, 0, 'une seule fois');
 });
