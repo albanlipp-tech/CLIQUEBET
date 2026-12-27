@@ -151,7 +151,7 @@ export async function scoutPage({ refresh }) {
     picker.querySelectorAll('button').forEach((b) => { const on = Number(b.dataset.id) === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); if (on && scroll) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
     boardBox.replaceChildren(boardBlock(id, { title: true }));
   };
-  table.forEach((x) => picker.append(h('button', { type: 'button', role: 'tab', 'data-id': x.teamId, 'aria-label': tname(x.teamId), onclick: () => pick(x.teamId) }, badge(x.teamId, 28), h('small', team(x.teamId).abbr))));
+  table.forEach((x) => picker.append(h('button', { type: 'button', role: 'tab', 'data-id': x.teamId, 'aria-label': tname(x.teamId), onclick: () => pick(x.teamId) }, badge(x.teamId, 32), h('small', team(x.teamId).abbr))));
   pick(view.team);
   setTimeout(() => { const on = picker.querySelector('.on'); if (on) picker.scrollLeft = Math.max(0, on.offsetLeft - picker.clientWidth / 2 + 24); }, 0);
 

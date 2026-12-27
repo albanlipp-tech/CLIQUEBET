@@ -302,7 +302,7 @@ export async function matchPage({ args, refresh }) {
   if (pred) paintMine();
   const body = tab === 'analyse' ? (pv ? analyse(m, pv, pred) : empty(null, 'Analyse indisponible', 'Pas encore assez de matchs joués.')) : tab === 'compos' ? compos(m, d) : tab === 'clique' ? clique(m, data, members, refresh) : direct(m, d, data, members, refresh);
   if (m.status === 'live') S.poll = refresh;
-  const side = (id) => h('a', { href: `#/equipe/${id}` }, badge(id, 50), h('span', tname(id)));
+  const side = (id) => h('a', { href: `#/equipe/${id}` }, badge(id, 60), h('span', tname(id)));
   const mid = open ? h('div.duo-mid', { onfocusout: (ev) => { if (ev.relatedTarget !== ins.home && ev.relatedTarget !== ins.away) pred.leave(); } }, h('div.boxes', ins.home, h('i', '–'), ins.away), under)
     : m.homeScore != null ? h('div.duo-mid', h('div.duo-sc', m.homeScore, h('i', '–'), m.awayScore), h('div.duo-sub', m.status === 'live' ? null : m.mine ? `Ton prono : ${sc(m.mine.home, m.mine.away)}` : 'Terminé'))
       : h('div.duo-mid', h('div.duo-sc.off', m.status === 'postponed' ? 'Reporté' : m.status === 'cancelled' ? 'Annulé' : hhmm(m.kickoff)));

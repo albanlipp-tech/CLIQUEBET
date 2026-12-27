@@ -29,7 +29,7 @@ Archivo, une seule famille (SIL OFL).
 - Accroche de l'accueil : 800, condensée (75 %).
 
 ## Règles d'écran
-- Pas d'emoji dans l'interface (sauf les réactions aux pronos). Les joueurs ont une photo ou leurs initiales, les clubs une pastille à leurs couleurs, jamais leur logo.
+- Pas d'emoji dans l'interface (sauf les réactions aux pronos). Les joueurs ont une photo ou leurs initiales, les clubs leur vrai logo (pastille à leurs couleurs si l'image manque).
 - Un seul écran entièrement orange : le bilan de journée.
 
 ## Ton

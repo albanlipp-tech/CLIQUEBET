@@ -185,13 +185,21 @@ export function applyFan() {
   const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = p ? mixNight(p.c1) : '#0B0C0E';
 }
 
-// Pastille du club : deux demi-disques à ses couleurs, jamais son logo officiel
+// Pastille de secours, aux deux couleurs du club : affichée seulement si le logo manque ou ne charge pas
 const DISC = { OM: ['#FFFFFF', '#2FAEE0'], PSG: ['#0B2A7A', '#D8172B'], OL: ['#FFFFFF', '#1D3FC4'], RCL: ['#FFC72C', '#D8172B'], LOSC: ['#C2051B', '#1B2A5C'], ASM: ['#E2231A', '#FFFFFF'], OGCN: ['#D8172B', '#1A1A1A'], SRFC: ['#E2231A', '#1A1A1A'], SB29: ['#E2231A', '#F1F0EC'], FCL: ['#F46100', '#1A1A1A'], RCSA: ['#1F6FD6', '#FFFFFF'], TFC: ['#5B2A86', '#FFFFFF'], AJA: ['#FFFFFF', '#1F5FC4'], SCO: ['#1A1A1A', '#FFFFFF'], HAC: ['#8CC4E6', '#14265E'], PFC: ['#14265E', '#8CC4E6'], ESTAC: ['#1D3FC4', '#FFFFFF'], LMFC: ['#D62B11', '#FFC72C'] };
-export function badge(id, size = 36) {
-  const t = team(id), p = (S.state && S.state.fanPacks && S.state.fanPacks[id]) || {};
+function disc(t, size) {
+  const id = t.id, p = (S.state && S.state.fanPacks && S.state.fanPacks[id]) || {};
   const [a, b] = DISC[t.abbr] || [p.c1 || t.color || '#4A4E55', p.c2 || '#F1F0EC'];
   const s_ = Math.round(size * (size > 30 ? 0.86 : 0.8));
-  return h('span.badge', { title: t.name, style: { width: s_ + 'px', height: s_ + 'px', background: `linear-gradient(90deg, ${a} 50%, ${b} 50%)` } });
+  return h('span.badge', { title: t.name, style: { width: s_ + 'px', height: s_ + 'px', margin: `${(size - s_) / 2}px`, background: `linear-gradient(90deg, ${a} 50%, ${b} 50%)` } });
+}
+// Le logo officiel du club, servi par notre serveur (server/logos.js)
+export function badge(id, size = 36) {
+  const t = team(id);
+  if (!t.logo) return disc(t, size);
+  const el = h('span.badge.crest', { title: t.name, style: { width: size + 'px', height: size + 'px' } });
+  el.append(h('img', { src: t.logo, alt: '', width: size, height: size, decoding: 'async', onerror: () => el.replaceWith(disc(t, size)) }));
+  return el;
 }
 export const formDots = (letters) => h('span.form', { 'aria-label': 'Forme : ' + letters.map((r) => RES[r][2]).join(', ') }, letters.map((r) => h('i.' + RES[r][1], RES[r][0])));
 // Avatar : la photo du joueur si on a le droit de la voir (membres de ses cliques), sinon ses initiales

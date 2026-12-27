@@ -193,7 +193,7 @@ export async function pronos({ args, refresh, express }) {
   // --- Une ligne par match ---
   const first = new Set(open.filter((m) => !posed(m)).map((m) => m.id)); // pas encore posés : après la saisie, on passe au suivant
   const rows = new Map(); // id -> { el, ins, paint }
-  const names = (m, mid, after) => [h('span.t.h', tname(m.homeId)), badge(m.homeId, 22), mid, badge(m.awayId, 22), h('span.t.a', h('span.ellip', tname(m.awayId)), after)];
+  const names = (m, mid, after) => [h('span.t.h', tname(m.homeId)), badge(m.homeId, 28), mid, badge(m.awayId, 28), h('span.t.a', h('span.ellip', tname(m.awayId)), after)];
   function openRow(m) {
     const e = entries.get(m.id), tag = h('em');
     const ins = scoreInputs(e, { onfull: () => {
@@ -244,7 +244,7 @@ export async function pronos({ args, refresh, express }) {
     if (!m) return null;
     const j = data.jokers, canCoach = m.halftime && m.mine && j.halftimeMax > 0 && !j.halftimeUsed;
     return [h('section.live-card', h('a', { href: `#/match/${m.matchday}/${m.id}`, 'aria-label': `${tname(m.homeId)} ${m.homeScore}–${m.awayScore} ${tname(m.awayId)}, ouvrir le direct` },
-      h('div.duo', h('div', badge(m.homeId, 46), tname(m.homeId)), h('div.duo-sc', m.homeScore ?? 0, h('i', '–'), m.awayScore ?? 0), h('div', badge(m.awayId, 46), tname(m.awayId))),
+      h('div.duo', h('div', badge(m.homeId, 56), tname(m.homeId)), h('div.duo-sc', m.homeScore ?? 0, h('i', '–'), m.awayScore ?? 0), h('div', badge(m.awayId, 56), tname(m.awayId))),
       minuteBar(m), h('p', needText(m))),
       canCoach ? h('button.btn.block.mt', { type: 'button', onclick: () => coachingSheet(m, data, () => go(location.hash)) }, 'Changer mon prono à la mi-temps') : null),
       cliqueLive(m, members, `#/match/${m.matchday}/${m.id}/clique`)];
